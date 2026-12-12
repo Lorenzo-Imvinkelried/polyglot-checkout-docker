@@ -1,0 +1,69 @@
+window.MapaArq = window.MapaArq || {};
+
+/**
+ * Línea de tiempo real de cada paso del laboratorio.
+ * - created: IDs de archivos creados en ese paso (se pintan VERDE).
+ * - edited: diccionario { nodeId: "qué se modificó en este paso" } (se pintan NARANJA).
+ */
+window.MapaArq.STEPS = [
+  {
+    step: 1,
+    shortTitle: 'Paso 1 · Base y reglas',
+    title: 'Paso 1 — Reglas permanentes y documentación inicial',
+    description: 'Se establecen las reglas del laboratorio (AGENTS.md), la arquitectura general, la plantilla de notas y la carpeta del futuro gateway.',
+    created: ['agents', 'readme', 'notas', 'gw-readme'],
+    edited: {}
+  },
+  {
+    step: 2,
+    shortTitle: 'Paso 2 · 5 Microservicios',
+    title: 'Paso 2 — Estructura base de los 5 microservicios desacoplados',
+    description: 'Se crea el código mínimo y real de PHP, Java, Django, Node y Frontend con /health, gestores de dependencias y cero URLs hardcodeadas.',
+    created: [
+      'store-composer', 'store-index', 'store-catalog', 'store-config', 'store-client',
+      'pay-pom', 'pay-props', 'pay-ctrl', 'pay-svc', 'pay-repo',
+      'ship-views', 'ship-models', 'ship-settings',
+      'notif-index', 'notif-mailer',
+      'fe-html', 'fe-js'
+    ],
+    edited: {}
+  },
+  {
+    step: 3,
+    shortTitle: 'Paso 3 · Etapa 1 (PHP)',
+    title: 'Paso 3 — Etapa 1: Contenerizar store-php con su Dockerfile',
+    description: 'Se escribe services/store-php/Dockerfile, se construye store-php:v1, se prueba con docker run y se documenta todo en NOTAS.md.',
+    created: ['store-df'],
+    edited: {
+      notas: 'Editado: se anotaron conceptos stateless, Dockerfile, build/run, logs, stop/rm y errores de WSL/Windows.'
+    }
+  },
+  {
+    step: 4,
+    shortTitle: 'Paso 4 · Java Dockerfile + .env',
+    title: 'Paso 4 — Etapa 2: Dockerfile de payments-java y archivo .env raíz',
+    description: 'Se crea la receta Maven + Java 21 para payments-java y el archivo .env en la raíz con puertos y credenciales compartidas.',
+    created: ['pay-df', 'env'],
+    edited: {}
+  },
+  {
+    step: 5,
+    shortTitle: 'Paso 5 · Compose + Postgres',
+    title: 'Paso 5 — Etapa 2: Orquestación en docker-compose.yml + payments-db',
+    description: 'Se conectan store-php, payments-java y PostgreSQL con volumen persistente, healthchecks y depends_on service_healthy.',
+    created: ['compose', 'pay-db'],
+    edited: {
+      notas: 'Editado: se sumaron los apuntes de Docker Compose, volúmenes, .env, DNS interno y healthchecks.'
+    }
+  },
+  {
+    step: 6,
+    shortTitle: 'Paso 6 · Git + Mapa modular',
+    title: 'Paso 6 — Control de versiones (.gitignore) y mapa visual modular',
+    description: 'Se protege .env con .gitignore, se hacen commits por etapa en español imperativo y se organiza este canvas paso a paso por responsabilidades.',
+    created: ['gitignore', 'mapa-dir'],
+    edited: {
+      notas: 'Editado: bitácora sincronizada con cada avance y commit del repositorio.'
+    }
+  }
+];

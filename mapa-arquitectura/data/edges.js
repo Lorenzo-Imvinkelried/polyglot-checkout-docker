@@ -1,0 +1,52 @@
+window.MapaArq = window.MapaArq || {};
+
+/**
+ * Conexiones dirigidas entre archivos.
+ * addedAtStep indica desde qué paso esta flecha empieza a existir/conectarse.
+ */
+window.MapaArq.EDGES = [
+  // Documentación y protección Git
+  { from: 'agents', to: 'notas', label: 'guía 5 etapas', addedAtStep: 1 },
+  { from: 'readme', to: 'gw-readme', label: 'define rutas proxy', addedAtStep: 1 },
+  { from: 'gitignore', to: 'env', label: 'excluye de Git', addedAtStep: 6 },
+
+  // Store PHP (código base - Paso 2)
+  { from: 'store-index', to: 'store-catalog', label: 'lee productos', addedAtStep: 2 },
+  { from: 'store-index', to: 'store-config', label: 'lee env vars', addedAtStep: 2 },
+  { from: 'store-index', to: 'store-client', label: 'POST /checkout', addedAtStep: 2 },
+
+  // Store PHP -> Payments Java (contrato HTTP - Paso 2, activo en Compose Paso 5)
+  { from: 'store-client', to: 'pay-ctrl', label: 'HTTP POST /payments', addedAtStep: 2 },
+
+  // Payments Java (código base - Paso 2)
+  { from: 'pay-ctrl', to: 'pay-svc', label: 'procesa pago', addedAtStep: 2 },
+  { from: 'pay-props', to: 'pay-svc', label: 'inyecta URLs/timeout', addedAtStep: 2 },
+  { from: 'pay-svc', to: 'pay-repo', label: 'guarda Payment', addedAtStep: 2 },
+  { from: 'pay-svc', to: 'ship-views', label: 'HTTP POST /shipments', addedAtStep: 2 },
+  { from: 'pay-svc', to: 'notif-index', label: 'HTTP POST /notify', addedAtStep: 2 },
+
+  // Shipping Django y Notifications Node (código base - Paso 2)
+  { from: 'ship-views', to: 'ship-models', label: 'ORM Shipment', addedAtStep: 2 },
+  { from: 'ship-settings', to: 'ship-models', label: 'configura DB', addedAtStep: 2 },
+  { from: 'notif-index', to: 'notif-mailer', label: 'envía SMTP', addedAtStep: 2 },
+
+  // Frontend (código base - Paso 2)
+  { from: 'fe-html', to: 'fe-js', label: 'carga app.js', addedAtStep: 2 },
+  { from: 'fe-js', to: 'gw-readme', label: 'fetch /api/* (Etapa 5)', addedAtStep: 2 },
+
+  // Paso 3 (Etapa 1): Dockerfile de store-php
+  { from: 'store-df', to: 'store-composer', label: 'composer install', addedAtStep: 3 },
+  { from: 'store-df', to: 'store-index', label: 'CMD php -S :8001', addedAtStep: 3 },
+
+  // Paso 4 (Etapa 2): Dockerfile de payments-java + .env
+  { from: 'pay-df', to: 'pay-pom', label: 'mvn package', addedAtStep: 4 },
+  { from: 'pay-df', to: 'pay-ctrl', label: 'java -jar :8080', addedAtStep: 4 },
+
+  // Paso 5 (Etapa 2): docker-compose.yml + payments-db
+  { from: 'env', to: 'compose', label: 'inyecta ${VARS}', addedAtStep: 5 },
+  { from: 'compose', to: 'store-df', label: 'build + healthcheck', addedAtStep: 5 },
+  { from: 'compose', to: 'pay-df', label: 'build + depends_on', addedAtStep: 5 },
+  { from: 'compose', to: 'pay-db', label: 'image + volumen', addedAtStep: 5 },
+  { from: 'pay-props', to: 'pay-db', label: 'JDBC :5432', addedAtStep: 5 },
+  { from: 'pay-repo', to: 'pay-db', label: 'SQL tabla payments', addedAtStep: 5 }
+];

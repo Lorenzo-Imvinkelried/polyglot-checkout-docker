@@ -67,5 +67,12 @@ window.MapaArq.EDGES = [
   // Paso 11 (Etapa 4): mailpit + notifications-node en Compose
   { from: 'compose', to: 'notif-df', label: 'build + checkout/notif-net', addedAtStep: 11 },
   { from: 'compose', to: 'mailpit', label: 'image + UI :8025', addedAtStep: 11 },
-  { from: 'notif-mailer', to: 'mailpit', label: 'SMTP :1025', addedAtStep: 11 }
+  { from: 'notif-mailer', to: 'mailpit', label: 'SMTP :1025', addedAtStep: 11 },
+
+  // Paso 12 (Etapa 5): frontend-web Dockerfile + gateway/nginx.conf
+  { from: 'fe-df', to: 'fe-html', label: 'sirve public/ :80', addedAtStep: 12 },
+  { from: 'fe-js', to: 'nginx-conf', label: 'fetch /api/*', addedAtStep: 12 },
+  { from: 'nginx-conf', to: 'fe-df', label: 'proxy /', addedAtStep: 12 },
+  { from: 'nginx-conf', to: 'store-index', label: 'proxy /api/store/', addedAtStep: 12 },
+  { from: 'nginx-conf', to: 'ship-views', label: 'proxy /api/shipping/', addedAtStep: 12 }
 ];

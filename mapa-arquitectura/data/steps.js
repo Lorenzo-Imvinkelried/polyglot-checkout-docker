@@ -116,5 +116,13 @@ window.MapaArq.STEPS = [
       compose: 'Editado: se sumaron mailpit (readyz), notifications-node (fetch healthcheck), red notifications-net y NOTIFICATIONS_SERVICE_URL en payments-java.',
       notas: 'Editado: se documentaron Node Alpine, PID 1 sin npm, Mailpit SMTP privado y bandeja web :8025.'
     }
+  },
+  {
+    step: 12,
+    shortTitle: 'Paso 12 · Frontend + Nginx',
+    title: 'Paso 12 — Etapa 5: Dockerfile de frontend-web y gateway/nginx.conf',
+    description: 'Se crea la imagen estática Nginx de frontend-web y la configuración de reverse proxy para unificar todo bajo un solo origen sin CORS.',
+    created: ['fe-df', 'nginx-conf'],
+    edited: {}
   }
 ];

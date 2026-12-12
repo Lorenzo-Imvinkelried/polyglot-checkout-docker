@@ -289,5 +289,21 @@ window.MapaArq.NODES = [
     x: 700,
     y: 910,
     comment: 'Llama por fetch a /api/store/* y /api/shipping/* (rutas relativas listas para Nginx).'
+  },
+  {
+    id: 'fe-df',
+    file: 'services/frontend-web/Dockerfile',
+    group: 'front',
+    x: 380,
+    y: 1080,
+    comment: 'Receta nginx:1.27-alpine (~45MB): copia public/ a /usr/share/nginx/html y expone puerto 80.'
+  },
+  {
+    id: 'nginx-conf',
+    file: 'gateway/nginx.conf',
+    group: 'infra',
+    x: 700,
+    y: 1080,
+    comment: 'Reverse proxy Nginx: enruta / a frontend-web, /api/store/ a store-php y /api/shipping/ a shipping-django.'
   }
 ];

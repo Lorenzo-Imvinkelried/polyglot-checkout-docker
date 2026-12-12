@@ -116,7 +116,9 @@
   - `docker compose exec shipping-django python -c "import socket; print(socket.gethostbyname('payments-db'))"` → falla con `Name or service not known` (aislamiento confirmado).
 
 ### Errores encontrados y cómo los resolví
-- *(A completar si surge alguno durante las pruebas de Etapa 3)*
+1. **`400 Bad Request: Los campos order_id y customer_email son obligatorios` al llamar de Java a Django:**
+   - *Causa:* Spring Boot 3 `RestClient` (con `SimpleClientHttpRequestFactory`) enviaba el JSON con `Transfer-Encoding: chunked` sin cabecera `Content-Length`. Django sobre Gunicorn (WSGI) usa `CONTENT_LENGTH` para leer `request.body`; al no recibirlo, leyó `0` bytes (`{}`).
+   - *Solución:* serializar el payload a `byte[]` con `ObjectMapper` y enviar `.contentLength(jsonBytes.length)` explícito en `PaymentService.java`, luego reconstruir únicamente `payments-java` (`docker compose up --build -d payments-java`).
 
 ---
 

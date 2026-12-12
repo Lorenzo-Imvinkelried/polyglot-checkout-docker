@@ -85,5 +85,16 @@ window.MapaArq.STEPS = [
       compose: 'Editado: se agregaron shipping-db, shipping-django, SHIPPING_SERVICE_URL y 3 redes aisladas (checkout-net, payments-db-net, shipping-db-net).',
       notas: 'Editado: se documentaron redes internas bridge, DNS interno, aislamiento de bases de datos y migraciones Django.'
     }
+  },
+  {
+    step: 9,
+    shortTitle: 'Paso 9 · Fix HTTP Java→Django',
+    title: 'Paso 9 — Fix de compatibilidad HTTP (Content-Length) entre Spring y Gunicorn/WSGI',
+    description: 'Se corrige PaymentService.java para enviar Content-Length explícito en lugar de chunked encoding y evitar que Django/WSGI reciba body vacío.',
+    created: [],
+    edited: {
+      'pay-svc': 'Editado (fix): serializa JSON a byte[] y envía Content-Length explícito para compatibilidad con Gunicorn/Django WSGI.',
+      notas: 'Editado: se registró el bug real de Transfer-Encoding chunked entre Spring RestClient y Django WSGI.'
+    }
   }
 ];

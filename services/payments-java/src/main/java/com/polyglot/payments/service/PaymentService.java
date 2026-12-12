@@ -1,5 +1,6 @@
 package com.polyglot.payments.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.polyglot.payments.dto.PaymentRequest;
 import com.polyglot.payments.model.Payment;
 import com.polyglot.payments.repository.PaymentRepository;
@@ -25,17 +26,20 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final RestClient restClient;
+    private final ObjectMapper objectMapper;
     private final String shippingServiceUrl;
     private final String notificationsServiceUrl;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             RestClient restClient,
+            ObjectMapper objectMapper,
             @Value("${services.shipping.url:}") String shippingServiceUrl,
             @Value("${services.notifications.url:}") String notificationsServiceUrl
     ) {
         this.paymentRepository = paymentRepository;
         this.restClient = restClient;
+        this.objectMapper = objectMapper;
         this.shippingServiceUrl = shippingServiceUrl;
         this.notificationsServiceUrl = notificationsServiceUrl;
     }
@@ -110,10 +114,13 @@ public class PaymentService {
         payload.put("quantity", payment.getQuantity());
 
         try {
+            byte[] jsonBytes = objectMapper.writeValueAsBytes(payload);
+
             Map<String, Object> response = restClient.post()
                     .uri(endpoint)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
+                    .contentLength(jsonBytes.length)
+                    .body(jsonBytes)
                     .retrieve()
                     .body(MAP_RESPONSE_TYPE);
 
@@ -149,10 +156,13 @@ public class PaymentService {
         payload.put("tracking_code", payment.getTrackingCode());
 
         try {
+            byte[] jsonBytes = objectMapper.writeValueAsBytes(payload);
+
             Map<String, Object> response = restClient.post()
                     .uri(endpoint)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(payload)
+                    .contentLength(jsonBytes.length)
+                    .body(jsonBytes)
                     .retrieve()
                     .body(MAP_RESPONSE_TYPE);
 

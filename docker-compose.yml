@@ -31,6 +31,18 @@ services:
       timeout: 5s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "${MAILPIT_UI_PORT}:8025"
+    networks:
+      - notifications-net
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   shipping-django:
     build: ./services/shipping-django
     ports:
@@ -58,6 +70,28 @@ services:
       retries: 5
       start_period: 15s
 
+  notifications-node:
+    build: ./services/notifications-node
+    ports:
+      - "${NOTIFICATIONS_PORT}:${NOTIFICATIONS_PORT}"
+    environment:
+      PORT: ${NOTIFICATIONS_PORT}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      MAIL_FROM: ${MAIL_FROM}
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    networks:
+      - checkout-net
+      - notifications-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:${NOTIFICATIONS_PORT}/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   payments-java:
     build: ./services/payments-java
     ports:
@@ -70,10 +104,13 @@ services:
       DB_USER: ${PAYMENTS_DB_USER}
       DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
       SHIPPING_SERVICE_URL: http://shipping-django:${SHIPPING_PORT}
+      NOTIFICATIONS_SERVICE_URL: http://notifications-node:${NOTIFICATIONS_PORT}
     depends_on:
       payments-db:
         condition: service_healthy
       shipping-django:
+        condition: service_healthy
+      notifications-node:
         condition: service_healthy
     networks:
       - checkout-net
@@ -111,3 +148,4 @@ networks:
   checkout-net:
   payments-db-net:
   shipping-db-net:
+  notifications-net:

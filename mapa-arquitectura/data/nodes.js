@@ -264,6 +264,14 @@ window.MapaArq.NODES = [
     y: 740,
     comment: 'Arma correo HTML/texto con Nodemailer hacia SMTP_HOST/SMTP_PORT (Mailpit en Etapa 4).'
   },
+  {
+    id: 'mailpit',
+    file: 'mailpit (axllent/mailpit)',
+    group: 'node',
+    x: 2300,
+    y: 740,
+    comment: 'Servidor SMTP privado (:1025 en notifications-net) + bandeja web publicada en http://localhost:8025.'
+  },
 
   // --- Servicio 5: frontend-web (código base listo para Etapa 5) ---
   {

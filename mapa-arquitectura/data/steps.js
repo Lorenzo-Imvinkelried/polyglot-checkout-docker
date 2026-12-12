@@ -104,5 +104,17 @@ window.MapaArq.STEPS = [
     description: 'Se crea la receta liviana node:20-alpine para notifications-node ejecutando node src/index.js directo como PID 1.',
     created: ['notif-df'],
     edited: {}
+  },
+  {
+    step: 11,
+    shortTitle: 'Paso 11 · Mailpit + SMTP',
+    title: 'Paso 11 — Etapa 4: Mailpit SMTP local y notifications-node en Compose',
+    description: 'Se suman axllent/mailpit y notifications-node en la red privada notifications-net, cerrando el flujo completo del backend desde payments-java.',
+    created: ['mailpit'],
+    edited: {
+      env: 'Editado: se agregaron NOTIFICATIONS_PORT, MAILPIT_UI_PORT y MAIL_FROM.',
+      compose: 'Editado: se sumaron mailpit (readyz), notifications-node (fetch healthcheck), red notifications-net y NOTIFICATIONS_SERVICE_URL en payments-java.',
+      notas: 'Editado: se documentaron Node Alpine, PID 1 sin npm, Mailpit SMTP privado y bandeja web :8025.'
+    }
   }
 ];

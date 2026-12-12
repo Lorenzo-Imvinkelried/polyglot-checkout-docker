@@ -62,5 +62,10 @@ window.MapaArq.EDGES = [
 
   // Paso 10 (Etapa 4): Dockerfile de notifications-node
   { from: 'notif-df', to: 'notif-pkg', label: 'npm install --omit=dev', addedAtStep: 10 },
-  { from: 'notif-df', to: 'notif-index', label: 'node src/index.js :8003', addedAtStep: 10 }
+  { from: 'notif-df', to: 'notif-index', label: 'node src/index.js :8003', addedAtStep: 10 },
+
+  // Paso 11 (Etapa 4): mailpit + notifications-node en Compose
+  { from: 'compose', to: 'notif-df', label: 'build + checkout/notif-net', addedAtStep: 11 },
+  { from: 'compose', to: 'mailpit', label: 'image + UI :8025', addedAtStep: 11 },
+  { from: 'notif-mailer', to: 'mailpit', label: 'SMTP :1025', addedAtStep: 11 }
 ];

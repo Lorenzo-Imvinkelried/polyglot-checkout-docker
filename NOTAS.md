@@ -124,12 +124,22 @@
 
 ## Etapa 4 — `notifications-node` + Mailpit
 
-- **Conceptos clave (integración con imágenes de terceros, SMTP en red interna):**
-  -
-- **Comandos útiles:**
-  -
-- **Errores encontrados y cómo los resolví:**
-  -
+### Conceptos clave (integración con imágenes de terceros, SMTP en red interna)
+- **Imagen `node:20-alpine`:** versión liviana sobre Alpine Linux (~135MB frente a ~1GB de `node:20`), ideal para dependencias JavaScript puras (`express`, `nodemailer`, `dotenv`).
+- **`CMD ["node", "src/index.js"]` en lugar de `["npm", "start"]`:** correr `node` directo como PID 1 evita un proceso padre innecesario y asegura apagado limpio con `SIGTERM` (sin morir por `Exited 137`).
+- **Servicios de infraestructura listos para usar (`axllent/mailpit`):** en lugar de usar un servidor SMTP real (Gmail/SendGrid) en desarrollo, levantamos un contenedor Mailpit que captura los correos en el puerto interno `1025` (SMTP) y ofrece una bandeja web local en `http://localhost:8025`.
+- **Exposición mínima de puertos:** solo publicamos `8025` (Web UI) hacia Windows; el puerto `1025` (SMTP) permanece privado dentro de `notifications-net`, accesible únicamente por `notifications-node`.
+- **Healthchecks nativos sin `curl`:**
+  - `mailpit`: usa su propio subcomando `["CMD", "/mailpit", "readyz"]`.
+  - `notifications-node`: aprovecha `fetch` nativo de Node 20 (`node -e "fetch(...)"`) sin instalar paquetes extra en Alpine.
+
+### Comandos útiles
+- **`docker compose up --build -d`**: construye `notifications-node`, descarga `axllent/mailpit` y recrea `payments-java` con `NOTIFICATIONS_SERVICE_URL` sin reconstruir Java ni Python.
+- **`docker compose ps`**: confirma los **7 contenedores** en estado `(healthy)`.
+- **Bandeja web local:** abrir `http://localhost:8025` en el navegador para inspeccionar los correos HTML y texto capturados por Mailpit.
+
+### Errores encontrados y cómo los resolví
+- *(A completar si surge alguno durante las pruebas de Etapa 4)*
 
 ---
 

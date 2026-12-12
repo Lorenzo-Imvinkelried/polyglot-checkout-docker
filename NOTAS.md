@@ -68,12 +68,25 @@
 
 ## Etapa 2 — `payments-java` + PostgreSQL + Docker Compose
 
-- **Conceptos clave (volúmenes, `.env`, `healthcheck`, `depends_on`):**
-  -
-- **Comandos útiles:**
-  -
-- **Errores encontrados y cómo los resolví:**
-  -
+### Conceptos clave (volúmenes, `.env`, `healthcheck`, `depends_on`)
+- **Docker Compose (`docker-compose.yml`):** permite declarar y levantar múltiples contenedores, redes internas y volúmenes juntos con un solo comando (`docker compose up`), en lugar de encadenar varios `docker run` a mano.
+- **Archivo `.env` en la raíz:** Docker Compose lee automáticamente `.env` ubicado junto a `docker-compose.yml` para reemplazar `${VARIABLE}`. Así evitamos hardcodear contraseñas en el YAML y mantenemos una sola fuente de verdad entre PostgreSQL (`POSTGRES_*`) y la app Java (`DB_*`). Nunca se sube `.env` a Git (va en `.gitignore`).
+- **Volumen nombrado (`payments-db-data:/var/lib/postgresql/data`):** desacopla los datos de PostgreSQL del ciclo de vida del contenedor. Aunque borres los contenedores con `docker compose down`, los registros de la tabla `payments` sobreviven.
+- **Resolución DNS interna automática:** todos los servicios del mismo Compose se alcanzan usando el **nombre del servicio** (`DB_HOST=payments-db`, `PAYMENTS_SERVICE_URL=http://payments-java:8080`). Usar `localhost` entre contenedores fallaría porque cada contenedor es su propia red aislada.
+- **`healthcheck` + `depends_on` con `condition: service_healthy`:** un `depends_on` simple solo espera a que el proceso arranque, no a que la base o la API acepten conexiones. Con `healthcheck` (`pg_isready` en Postgres y `curl -f /health` en Java/PHP) + `service_healthy`, `payments-java` espera a que Postgres esté realmente listo y `store-php` espera a `payments-java`.
+- **`CMD ["java", "-jar", ...]` (forma exec):** corre Java como PID 1 para recibir `SIGTERM` limpiamente al frenar el contenedor, cerrando conexiones a la DB sin `Exited (137)`.
+- **Single-stage en Java (provisorio):** en esta etapa `payments-java` usa `maven:3.9-eclipse-temurin-21` en una sola etapa; en la Etapa 5 se optimizará con **multi-stage build** para no dejar Maven ni el JDK en la imagen final.
+
+### Comandos útiles
+- **`docker compose up --build -d`**: construye las imágenes definidas con `build:` y levanta todos los servicios en segundo plano respetando el orden de `healthcheck`.
+- **`docker compose ps`**: muestra estado (`Up (healthy)` / `starting` / `unhealthy`) y puertos mapeados de los servicios del Compose.
+- **`docker compose logs -f payments-java`**: sigue en tiempo real los logs de un servicio específico (`Ctrl + C` sale sin detener el contenedor).
+- **`docker compose down`**: detiene y elimina contenedores y red del proyecto, pero **conserva los volúmenes nombrados** (los datos de PostgreSQL siguen intactos). *(Ojo: `docker compose down -v` sí borra los volúmenes).*
+
+### Errores encontrados y cómo los resolví
+1. **`.env` creado inicialmente dentro de `services/payments-java/.env`:**
+   - *Causa:* Docker Compose solo carga automáticamente `.env` desde la misma carpeta raíz que `docker-compose.yml`.
+   - *Solución:* mover `.env` a la raíz del repositorio y agregar `.env` / `**/.env` al `.gitignore`.
 
 ---
 

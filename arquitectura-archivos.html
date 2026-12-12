@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Archivos y Conexiones — Laboratorio Docker</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --grid-dot: #cbd5e1;
+      --panel: #ffffff;
+      --border: #d8e0ec;
+      --text: #0f172a;
+      --muted: #475569;
+      --infra: #7c3aed;
+      --php: #2563eb;
+      --java: #ea580c;
+      --django: #15803d;
+      --node: #ca8a04;
+      --front: #0891b2;
+      --edge-default: #64748b;
+      --edge-out: #2563eb;
+      --edge-in: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      user-select: none;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .stage-buttons, .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .legend {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .hint-box {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      max-width: 340px;
+    }
+
+    #viewport {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      width: 2600px;
+      height: 1300px;
+    }
+
+    #edges-layer {
+      position: absolute;
+      inset: 0;
+      width: 2600px;
+      height: 1300px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .edge-path {
+      fill: none;
+      stroke: var(--edge-default);
+      stroke-width: 2;
+      transition: opacity 0.15s, stroke 0.15s, stroke-width 0.15s;
+    }
+
+    .edge-path.future {
+      stroke-dasharray: 6 5;
+      opacity: 0.65;
+    }
+
+    .edge-path.dimmed {
+      opacity: 0.14;
+    }
+
+    .edge-path.highlight-out {
+      stroke: var(--edge-out);
+      stroke-width: 3;
+      opacity: 1;
+    }
+
+    .edge-path.highlight-in {
+      stroke: var(--edge-in);
+      stroke-width: 3;
+      opacity: 1;
+    }
+
+    .edge-label-bg {
+      fill: #ffffff;
+      stroke: #cbd5e1;
+      stroke-width: 1;
+      rx: 6;
+      ry: 6;
+    }
+
+    .edge-label-text {
+      font-size: 11px;
+      font-weight: 600;
+      fill: #334155;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .edge-group.dimmed {
+      opacity: 0.14;
+    }
+
+    .node {
+      position: absolute;
+      width: 242px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-top-width: 5px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+      cursor: move;
+      transition: box-shadow 0.15s, opacity 0.15s, border-color 0.15s;
+    }
+
+    .node:hover {
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.13);
+    }
+
+    .node.selected {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25), 0 10px 24px rgba(15, 23, 42, 0.16);
+      z-index: 10;
+    }
+
+    .node.dimmed {
+      opacity: 0.28;
+    }
+
+    .node.future {
+      border-style: dashed;
+      background: #fbfcfe;
+    }
+
+    .node[data-group="infra"]  { border-top-color: var(--infra); }
+    .node[data-group="php"]    { border-top-color: var(--php); }
+    .node[data-group="java"]   { border-top-color: var(--java); }
+    .node[data-group="django"] { border-top-color: var(--django); }
+    .node[data-group="node"]   { border-top-color: var(--node); }
+    .node[data-group="front"]  { border-top-color: var(--front); }
+
+    .node-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .node-stage {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #eef2f7;
+      color: #334155;
+    }
+
+    .node-status {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #15803d;
+    }
+
+    .node.future .node-status {
+      color: #94a3b8;
+    }
+
+    .node-file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0f172a;
+      word-break: break-word;
+      margin-bottom: 5px;
+    }
+
+    .node-comment {
+      font-size: 0.77rem;
+      line-height: 1.38;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <div>
+        <h1 class="title">Mapa de Archivos y Conexiones</h1>
+        <p class="subtitle">Arrastrá nodos, hacé clic en un archivo para resaltar sus flechas o filtrá por etapa.</p>
+      </div>
+      <div class="stage-buttons" id="stage-buttons">
+        <button data-stage="1">Etapa 1</button>
+        <button data-stage="2" class="active">Hasta Etapa 2 (actual)</button>
+        <button data-stage="3">Hasta Etapa 3</button>
+        <button data-stage="4">Hasta Etapa 4</button>
+        <button data-stage="5">Todo (Etapa 5)</button>
+      </div>
+    </div>
+
+    <div class="zoom-controls">
+      <button id="zoom-out" title="Alejar">-</button>
+      <button id="zoom-fit" title="Encuadrar vista">Ajustar vista</button>
+      <button id="zoom-in" title="Acercar">+</button>
+      <button id="reset-layout" title="Restaurar posiciones">Reset</button>
+    </div>
+  </header>
+
+  <div id="viewport">
+    <div id="world">
+      <svg id="edges-layer">
+        <defs>
+          <marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"></path>
+          </marker>
+          <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"></path>
+          </marker>
+          <marker id="arrow-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"></path>
+          </marker>
+        </defs>
+      </svg>
+      <div id="nodes-layer"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="dot" style="background: var(--infra)"></span>Infra / Proxy</span>
+    <span class="legend-item"><span class="dot" style="background: var(--php)"></span>store-php</span>
+    <span class="legend-item"><span class="dot" style="background: var(--java)"></span>payments-java + DB</span>
+    <span class="legend-item"><span class="dot" style="background: var(--django)"></span>shipping-django + DB</span>
+    <span class="legend-item"><span class="dot" style="background: var(--node)"></span>notifications-node + Mailpit</span>
+    <span class="legend-item"><span class="dot" style="background: var(--front)"></span>frontend-web</span>
+  </div>
+
+  <div class="hint-box">
+    <strong>Tip:</strong> clic en un archivo = <span style="color:#86efac">verde entrante</span> / <span style="color:#93c5fd">azul saliente</span>. Arrastrá el fondo para moverte y usá la rueda para zoom.
+  </div>
+
+  <script>
+    const CURRENT_ACTIVE_STAGE = 2;
+
+    const INITIAL_NODES = [
+      // --- Infraestructura raíz ---
+      {
+        id: 'env',
+        file: '.env',
+        group: 'infra',
+        stage: 2,
+        x: 360,
+        y: 60,
+        comment: 'Guarda puertos y credenciales locales (no se sube a Git). Docker Compose lo lee automáticamente.'
+      },
+      {
+        id: 'compose',
+        file: 'docker-compose.yml',
+        group: 'infra',
+        stage: 2,
+        x: 680,
+        y: 60,
+        comment: 'Orquesta servicios, inyecta variables, define volúmenes, healthchecks y orden con depends_on.'
+      },
+
+      // --- Etapa 5: Frontend + Gateway ---
+      {
+        id: 'fe-html',
+        file: 'services/frontend-web/public/index.html',
+        group: 'front',
+        stage: 5,
+        x: 40,
+        y: 120,
+        comment: 'Interfaz web para ver el catálogo, simular tarjeta, comprar y consultar tracking.'
+      },
+      {
+        id: 'fe-js',
+        file: 'services/frontend-web/public/app.js',
+        group: 'front',
+        stage: 5,
+        x: 40,
+        y: 290,
+        comment: 'Hace fetch a rutas relativas /api/store/* y /api/shipping/* sin URLs ni puertos fijos.'
+      },
+      {
+        id: 'nginx',
+        file: 'gateway/nginx.conf',
+        group: 'infra',
+        stage: 5,
+        x: 40,
+        y: 470,
+        comment: 'Reverse proxy (Etapa 5): punto único en puerto 80 que enruta frontend y APIs internas.'
+      },
+
+      // --- Etapa 1: store-php ---
+      {
+        id: 'store-df',
+        file: 'services/store-php/Dockerfile',
+        group: 'php',
+        stage: 1,
+        x: 360,
+        y: 230,
+        comment: 'Receta Docker PHP 8.3 + Composer: instala vendor/ y arranca el servidor HTTP en 0.0.0.0:8001.'
+      },
+      {
+        id: 'store-composer',
+        file: 'services/store-php/composer.json',
+        group: 'php',
+        stage: 1,
+        x: 360,
+        y: 390,
+        comment: 'Declara las librerías PHP reales: Slim 4, Guzzle HTTP y phpdotenv.'
+      },
+      {
+        id: 'store-index',
+        file: 'services/store-php/public/index.php',
+        group: 'php',
+        stage: 1,
+        x: 360,
+        y: 550,
+        comment: 'Front controller Slim: expone GET /health, GET /products y POST /checkout.'
+      },
+      {
+        id: 'store-catalog',
+        file: 'services/store-php/src/Catalog.php',
+        group: 'php',
+        stage: 1,
+        x: 360,
+        y: 720,
+        comment: 'Catálogo fijo de 3 productos para que store-php sea 100% stateless.'
+      },
+      {
+        id: 'store-config',
+        file: 'services/store-php/src/Config.php',
+        group: 'php',
+        stage: 1,
+        x: 680,
+        y: 390,
+        comment: 'Lee variables de entorno (PORT, PAYMENTS_SERVICE_URL, HTTP_TIMEOUT) sin hardcodear.'
+      },
+      {
+        id: 'store-client',
+        file: 'services/store-php/src/PaymentsClient.php',
+        group: 'php',
+        stage: 1,
+        x: 680,
+        y: 550,
+        comment: 'Cliente Guzzle que envía POST /payments a payments-java y maneja errores HTTP/red.'
+      },
+
+      // --- Etapa 2: payments-java + PostgreSQL ---
+      {
+        id: 'pay-df',
+        file: 'services/payments-java/Dockerfile',
+        group: 'java',
+        stage: 2,
+        x: 1000,
+        y: 230,
+        comment: 'Receta Maven + Java 21: compila el fat JAR y corre java -jar target/payments-service.jar.'
+      },
+      {
+        id: 'pay-pom',
+        file: 'services/payments-java/pom.xml',
+        group: 'java',
+        stage: 2,
+        x: 1320,
+        y: 230,
+        comment: 'Gestiona Spring Boot 3, JPA, Validation y driver PostgreSQL; genera payments-service.jar.'
+      },
+      {
+        id: 'pay-props',
+        file: 'services/payments-java/.../application.properties',
+        group: 'java',
+        stage: 2,
+        x: 1320,
+        y: 390,
+        comment: 'Mapea DB_HOST/DB_USER/DB_PASSWORD, PORT y URLs de Shipping y Notifications desde env.'
+      },
+      {
+        id: 'pay-ctrl',
+        file: 'services/payments-java/.../PaymentController.java',
+        group: 'java',
+        stage: 2,
+        x: 1000,
+        y: 390,
+        comment: 'Expone POST /payments y GET /payments/{id} (HealthController expone GET /health).'
+      },
+      {
+        id: 'pay-svc',
+        file: 'services/payments-java/.../PaymentService.java',
+        group: 'java',
+        stage: 2,
+        x: 1000,
+        y: 550,
+        comment: 'Valida tarjeta mock (16 dígitos; 0000 rechaza), guarda pago y avisa a Shipping y Notifications.'
+      },
+      {
+        id: 'pay-repo',
+        file: 'services/payments-java/.../Payment.java + Repository',
+        group: 'java',
+        stage: 2,
+        x: 1000,
+        y: 720,
+        comment: 'Entidad JPA y repositorio Spring Data que persisten filas en la tabla payments.'
+      },
+      {
+        id: 'pay-db',
+        file: 'payments-db (postgres:16-alpine + volumen)',
+        group: 'java',
+        stage: 2,
+        x: 1320,
+        y: 720,
+        comment: 'Base PostgreSQL propia de pagos con volumen payments-db-data para sobrevivir a docker compose down.'
+      },
+
+      // --- Etapa 3: shipping-django + PostgreSQL ---
+      {
+        id: 'ship-df',
+        file: 'services/shipping-django/Dockerfile (Etapa 3)',
+        group: 'django',
+        stage: 3,
+        x: 1650,
+        y: 230,
+        comment: 'Instala requirements.txt (Django 5 + Gunicorn + psycopg), corre migraciones y levanta :8002.'
+      },
+      {
+        id: 'ship-views',
+        file: 'services/shipping-django/shipments/views.py',
+        group: 'django',
+        stage: 3,
+        x: 1650,
+        y: 450,
+        comment: 'Expone GET /health, POST /shipments (genera TRK-...) y GET /shipments/<id>.'
+      },
+      {
+        id: 'ship-settings',
+        file: 'services/shipping-django/config/settings.py',
+        group: 'django',
+        stage: 3,
+        x: 1970,
+        y: 450,
+        comment: 'Configura Django y la conexión PostgreSQL aislada leyendo variables DB_*.'
+      },
+      {
+        id: 'ship-models',
+        file: 'services/shipping-django/shipments/models.py',
+        group: 'django',
+        stage: 3,
+        x: 1650,
+        y: 620,
+        comment: 'Modelo Shipment (tracking_code, status=IN_TRANSIT) + migración 0001_initial.py.'
+      },
+      {
+        id: 'ship-db',
+        file: 'shipping-db (PostgreSQL aislado + volumen)',
+        group: 'django',
+        stage: 3,
+        x: 1970,
+        y: 620,
+        comment: 'Base PostgreSQL independiente solo para envíos (ningún otro servicio entra acá).'
+      },
+
+      // --- Etapa 4: notifications-node + Mailpit ---
+      {
+        id: 'notif-df',
+        file: 'services/notifications-node/Dockerfile (Etapa 4)',
+        group: 'node',
+        stage: 4,
+        x: 1650,
+        y: 820,
+        comment: 'Instala dependencias de package.json (Express + Nodemailer) y arranca Node en :8003.'
+      },
+      {
+        id: 'notif-index',
+        file: 'services/notifications-node/src/index.js',
+        group: 'node',
+        stage: 4,
+        x: 1650,
+        y: 980,
+        comment: 'Servidor Express que expone GET /health y POST /notify para despachar correos.'
+      },
+      {
+        id: 'notif-mailer',
+        file: 'services/notifications-node/src/mailer.js',
+        group: 'node',
+        stage: 4,
+        x: 1970,
+        y: 980,
+        comment: 'Arma el email HTML/texto con Nodemailer usando SMTP_HOST y SMTP_PORT desde env.'
+      },
+      {
+        id: 'mailpit',
+        file: 'mailpit (axllent/mailpit)',
+        group: 'node',
+        stage: 4,
+        x: 1970,
+        y: 820,
+        comment: 'Servidor SMTP local (:1025) + bandeja web (:8025) para ver los correos capturados.'
+      }
+    ];
+
+    const EDGES = [
+      // Infra
+      { from: 'env', to: 'compose', label: 'inyecta ${VARS}', stage: 2 },
+      { from: 'compose', to: 'store-df', label: 'build + env', stage: 2 },
+      { from: 'compose', to: 'pay-df', label: 'build + depends_on', stage: 2 },
+      { from: 'compose', to: 'pay-db', label: 'image + volumen', stage: 2 },
+      { from: 'compose', to: 'ship-df', label: 'build + red interna', stage: 3 },
+      { from: 'compose', to: 'notif-df', label: 'build + env SMTP', stage: 4 },
+      { from: 'compose', to: 'nginx', label: 'monta config :80', stage: 5 },
+
+      // Store PHP
+      { from: 'store-df', to: 'store-composer', label: 'composer install', stage: 1 },
+      { from: 'store-df', to: 'store-index', label: 'CMD php -S :8001', stage: 1 },
+      { from: 'store-index', to: 'store-catalog', label: 'consulta productos', stage: 1 },
+      { from: 'store-index', to: 'store-config', label: 'lee env vars', stage: 1 },
+      { from: 'store-index', to: 'store-client', label: 'POST /checkout', stage: 1 },
+
+      // Store -> Payments
+      { from: 'store-client', to: 'pay-ctrl', label: 'HTTP POST /payments', stage: 2 },
+
+      // Payments Java
+      { from: 'pay-df', to: 'pay-pom', label: 'mvn package', stage: 2 },
+      { from: 'pay-df', to: 'pay-ctrl', label: 'java -jar :8080', stage: 2 },
+      { from: 'pay-props', to: 'pay-svc', label: 'URLs y timeout', stage: 2 },
+      { from: 'pay-props', to: 'pay-db', label: 'JDBC config', stage: 2 },
+      { from: 'pay-ctrl', to: 'pay-svc', label: 'procesa pago', stage: 2 },
+      { from: 'pay-svc', to: 'pay-repo', label: 'guarda Payment', stage: 2 },
+      { from: 'pay-repo', to: 'pay-db', label: 'SQL :5432', stage: 2 },
+
+      // Payments -> Shipping (Etapa 3)
+      { from: 'pay-svc', to: 'ship-views', label: 'HTTP POST /shipments', stage: 3 },
+      { from: 'ship-df', to: 'ship-views', label: 'gunicorn :8002', stage: 3 },
+      { from: 'ship-settings', to: 'ship-db', label: 'DB_* env vars', stage: 3 },
+      { from: 'ship-views', to: 'ship-models', label: 'crea/busca envío', stage: 3 },
+      { from: 'ship-models', to: 'ship-db', label: 'SQL :5432', stage: 3 },
+
+      // Payments -> Notifications (Etapa 4)
+      { from: 'pay-svc', to: 'notif-index', label: 'HTTP POST /notify', stage: 4 },
+      { from: 'notif-df', to: 'notif-index', label: 'node src/index.js', stage: 4 },
+      { from: 'notif-index', to: 'notif-mailer', label: 'arma y envía', stage: 4 },
+      { from: 'notif-mailer', to: 'mailpit', label: 'SMTP :1025', stage: 4 },
+
+      // Frontend + Gateway (Etapa 5)
+      { from: 'fe-html', to: 'fe-js', label: 'carga script', stage: 5 },
+      { from: 'fe-js', to: 'nginx', label: 'fetch /api/*', stage: 5 },
+      { from: 'nginx', to: 'store-index', label: 'proxy /api/store/', stage: 5 },
+      { from: 'nginx', to: 'ship-views', label: 'proxy /api/shipping/', stage: 5 }
+    ];
+
+    const state = {
+      nodes: INITIAL_NODES.map((n) => ({ ...n })),
+      maxStage: 2,
+      selectedId: null,
+      panX: 0,
+      panY: 0,
+      scale: 0.85,
+      draggingNode: null,
+      dragOffsetX: 0,
+      dragOffsetY: 0,
+      panning: false,
+      panStartX: 0,
+      panStartY: 0
+    };
+
+    const viewport = document.getElementById('viewport');
+    const world = document.getElementById('world');
+    const nodesLayer = document.getElementById('nodes-layer');
+    const edgesLayer = document.getElementById('edges-layer');
+    const nodeElements = new Map();
+
+    function applyTransform() {
+      world.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.scale})`;
+    }
+
+    function visibleNodes() {
+      return state.nodes.filter((n) => n.stage <= state.maxStage);
+    }
+
+    function visibleNodeIds() {
+      return new Set(visibleNodes().map((n) => n.id));
+    }
+
+    function renderNodes() {
+      nodesLayer.innerHTML = '';
+      nodeElements.clear();
+
+      const connected = new Set();
+      if (state.selectedId) {
+        connected.add(state.selectedId);
+        EDGES.forEach((e) => {
+          if (e.stage <= state.maxStage) {
+            if (e.from === state.selectedId) connected.add(e.to);
+            if (e.to === state.selectedId) connected.add(e.from);
+          }
+        });
+      }
+
+      visibleNodes().forEach((node) => {
+        const el = document.createElement('div');
+        const isFuture = node.stage > CURRENT_ACTIVE_STAGE;
+        el.className = 'node' +
+          (isFuture ? ' future' : '') +
+          (state.selectedId === node.id ? ' selected' : '') +
+          (state.selectedId && !connected.has(node.id) ? ' dimmed' : '');
+        el.dataset.id = node.id;
+        el.dataset.group = node.group;
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+
+        el.innerHTML = `
+          <div class="node-meta">
+            <span class="node-stage">Etapa ${node.stage}</span>
+            <span class="node-status">${isFuture ? 'Próximo' : 'Activo'}</span>
+          </div>
+          <div class="node-file">${node.file}</div>
+          <div class="node-comment">${node.comment}</div>
+        `;
+
+        el.addEventListener('mousedown', (event) => {
+          event.stopPropagation();
+          const rect = world.getBoundingClientRect();
+          const worldX = (event.clientX - rect.left) / state.scale;
+          const worldY = (event.clientY - rect.top) / state.scale;
+
+          state.draggingNode = node;
+          state.dragOffsetX = worldX - node.x;
+          state.dragOffsetY = worldY - node.y;
+          state.dragMoved = false;
+        });
+
+        el.addEventListener('click', (event) => {
+          event.stopPropagation();
+          if (state.dragMoved) return;
+          state.selectedId = state.selectedId === node.id ? null : node.id;
+          renderAll();
+        });
+
+        nodesLayer.appendChild(el);
+        nodeElements.set(node.id, el);
+      });
+    }
+
+    function getNodeRect(node) {
+      const el = nodeElements.get(node.id);
+      const w = el ? el.offsetWidth : 242;
+      const h = el ? el.offsetHeight : 108;
+      return { x: node.x, y: node.y, w, h, cx: node.x + w / 2, cy: node.y + h / 2 };
+    }
+
+    function rectAnchor(rect, targetX, targetY) {
+      const dx = targetX - rect.cx;
+      const dy = targetY - rect.cy;
+      if (dx === 0 && dy === 0) return { x: rect.cx, y: rect.cy };
+
+      const halfW = rect.w / 2 + 4;
+      const halfH = rect.h / 2 + 4;
+      const scaleX = Math.abs(dx) / halfW;
+      const scaleY = Math.abs(dy) / halfH;
+      const scale = Math.max(scaleX, scaleY);
+
+      return {
+        x: rect.cx + dx / scale,
+        y: rect.cy + dy / scale
+      };
+    }
+
+    function renderEdges() {
+      const defs = edgesLayer.querySelector('defs').outerHTML;
+      edgesLayer.innerHTML = defs;
+
+      const visibleIds = visibleNodeIds();
+      const nodeById = new Map(state.nodes.map((n) => [n.id, n]));
+
+      EDGES.forEach((edge) => {
+        if (edge.stage > state.maxStage) return;
+        if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return;
+
+        const fromNode = nodeById.get(edge.from);
+        const toNode = nodeById.get(edge.to);
+        if (!fromNode || !toNode) return;
+
+        const r1 = getNodeRect(fromNode);
+        const r2 = getNodeRect(toNode);
+        const p1 = rectAnchor(r1, r2.cx, r2.cy);
+        const p2 = rectAnchor(r2, r1.cx, r1.cy);
+
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const curve = Math.min(28, dist * 0.08);
+        const ctrlX = midX - (dy / dist) * curve;
+        const ctrlY = midY + (dx / dist) * curve;
+
+        const labelX = 0.25 * p1.x + 0.5 * ctrlX + 0.25 * p2.x;
+        const labelY = 0.25 * p1.y + 0.5 * ctrlY + 0.25 * p2.y;
+
+        const isOut = state.selectedId && edge.from === state.selectedId;
+        const isIn = state.selectedId && edge.to === state.selectedId;
+        const isDimmed = state.selectedId && !isOut && !isIn;
+        const isFuture = edge.stage > CURRENT_ACTIVE_STAGE;
+
+        const ns = 'http://www.w3.org/2000/svg';
+        const group = document.createElementNS(ns, 'g');
+        group.setAttribute('class', `edge-group${isDimmed ? ' dimmed' : ''}`);
+
+        const path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', `M ${p1.x} ${p1.y} Q ${ctrlX} ${ctrlY} ${p2.x} ${p2.y}`);
+        path.setAttribute(
+          'class',
+          'edge-path' +
+            (isFuture ? ' future' : '') +
+            (isOut ? ' highlight-out' : '') +
+            (isIn ? ' highlight-in' : '') +
+            (isDimmed ? ' dimmed' : '')
+        );
+        path.setAttribute(
+          'marker-end',
+          isOut ? 'url(#arrow-out)' : isIn ? 'url(#arrow-in)' : 'url(#arrow-default)'
+        );
+        group.appendChild(path);
+
+        const labelWidth = Math.max(72, edge.label.length * 6.5 + 14);
+        const rect = document.createElementNS(ns, 'rect');
+        rect.setAttribute('x', labelX - labelWidth / 2);
+        rect.setAttribute('y', labelY - 10);
+        rect.setAttribute('width', labelWidth);
+        rect.setAttribute('height', 20);
+        rect.setAttribute('class', 'edge-label-bg');
+        group.appendChild(rect);
+
+        const text = document.createElementNS(ns, 'text');
+        text.setAttribute('x', labelX);
+        text.setAttribute('y', labelY + 0.5);
+        text.setAttribute('class', 'edge-label-text');
+        text.textContent = edge.label;
+        group.appendChild(text);
+
+        edgesLayer.appendChild(group);
+      });
+    }
+
+    function renderAll() {
+      renderNodes();
+      renderEdges();
+    }
+
+    function fitView() {
+      const nodes = visibleNodes();
+      if (nodes.length === 0) return;
+
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      nodes.forEach((n) => {
+        const r = getNodeRect(n);
+        minX = Math.min(minX, r.x);
+        minY = Math.min(minY, r.y);
+        maxX = Math.max(maxX, r.x + r.w);
+        maxY = Math.max(maxY, r.y + r.h);
+      });
+
+      const padX = 70;
+      const padTop = 95;
+      const padBottom = 80;
+      const availW = window.innerWidth - padX * 2;
+      const availH = window.innerHeight - padTop - padBottom;
+      const contentW = Math.max(1, maxX - minX);
+      const contentH = Math.max(1, maxY - minY);
+
+      state.scale = Math.max(0.38, Math.min(1.05, Math.min(availW / contentW, availH / contentH)));
+      state.panX = padX + (availW - contentW * state.scale) / 2 - minX * state.scale;
+      state.panY = padTop + (availH - contentH * state.scale) / 2 - minY * state.scale;
+      applyTransform();
+    }
+
+    window.addEventListener('mousemove', (event) => {
+      if (state.draggingNode) {
+        const rect = world.getBoundingClientRect();
+        const worldX = (event.clientX - rect.left) / state.scale;
+        const worldY = (event.clientY - rect.top) / state.scale;
+        state.draggingNode.x = Math.round(worldX - state.dragOffsetX);
+        state.draggingNode.y = Math.round(worldY - state.dragOffsetY);
+        state.dragMoved = true;
+
+        const el = nodeElements.get(state.draggingNode.id);
+        if (el) {
+          el.style.left = `${state.draggingNode.x}px`;
+          el.style.top = `${state.draggingNode.y}px`;
+        }
+        renderEdges();
+      } else if (state.panning) {
+        state.panX = event.clientX - state.panStartX;
+        state.panY = event.clientY - state.panStartY;
+        applyTransform();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      state.draggingNode = null;
+      state.panning = false;
+      viewport.classList.remove('panning');
+    });
+
+    viewport.addEventListener('mousedown', (event) => {
+      state.panning = true;
+      state.panStartX = event.clientX - state.panX;
+      state.panStartY = event.clientY - state.panY;
+      viewport.classList.add('panning');
+    });
+
+    viewport.addEventListener('click', () => {
+      if (state.selectedId) {
+        state.selectedId = null;
+        renderAll();
+      }
+    });
+
+    viewport.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const zoomFactor = event.deltaY < 0 ? 1.1 : 0.9;
+      const newScale = Math.max(0.35, Math.min(1.6, state.scale * zoomFactor));
+      const mx = event.clientX;
+      const my = event.clientY;
+      state.panX = mx - ((mx - state.panX) / state.scale) * newScale;
+      state.panY = my - ((my - state.panY) / state.scale) * newScale;
+      state.scale = newScale;
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById('stage-buttons').addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-stage]');
+      if (!btn) return;
+      state.maxStage = Number(btn.dataset.stage);
+      state.selectedId = null;
+      document.querySelectorAll('#stage-buttons button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderAll();
+      fitView();
+    });
+
+    document.getElementById('zoom-in').addEventListener('click', () => {
+      state.scale = Math.min(1.6, state.scale * 1.15);
+      applyTransform();
+    });
+
+    document.getElementById('zoom-out').addEventListener('click', () => {
+      state.scale = Math.max(0.35, state.scale * 0.85);
+      applyTransform();
+    });
+
+    document.getElementById('zoom-fit').addEventListener('click', fitView);
+
+    document.getElementById('reset-layout').addEventListener('click', () => {
+      state.nodes = INITIAL_NODES.map((n) => ({ ...n }));
+      state.selectedId = null;
+      renderAll();
+      fitView();
+    });
+
+    renderAll();
+    fitView();
+  </script>
+</body>
+</html>

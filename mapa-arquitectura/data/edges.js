@@ -52,5 +52,11 @@ window.MapaArq.EDGES = [
 
   // Paso 7 (Etapa 3): Dockerfile de shipping-django
   { from: 'ship-df', to: 'ship-req', label: 'pip install', addedAtStep: 7 },
-  { from: 'ship-df', to: 'ship-views', label: 'migrate + gunicorn :8002', addedAtStep: 7 }
+  { from: 'ship-df', to: 'ship-views', label: 'migrate + gunicorn :8002', addedAtStep: 7 },
+
+  // Paso 8 (Etapa 3): shipping-db, Compose y redes aisladas
+  { from: 'compose', to: 'ship-df', label: 'build + checkout-net', addedAtStep: 8 },
+  { from: 'compose', to: 'ship-db', label: 'image + shipping-db-net', addedAtStep: 8 },
+  { from: 'ship-settings', to: 'ship-db', label: 'DB_* :5432', addedAtStep: 8 },
+  { from: 'ship-models', to: 'ship-db', label: 'SQL tabla shipments', addedAtStep: 8 }
 ];

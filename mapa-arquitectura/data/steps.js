@@ -73,5 +73,17 @@ window.MapaArq.STEPS = [
     description: 'Se crea la receta Docker de shipping-django sobre python:3.12-slim con pip install, migrate automático y exec gunicorn como PID 1.',
     created: ['ship-df'],
     edited: {}
+  },
+  {
+    step: 8,
+    shortTitle: 'Paso 8 · Shipping + Redes',
+    title: 'Paso 8 — Etapa 3: shipping-db aislado y 3 redes internas en Compose',
+    description: 'Se conecta payments-java con shipping-django por DNS interno (checkout-net) y se aísla cada PostgreSQL en su propia red privada.',
+    created: ['ship-db'],
+    edited: {
+      env: 'Editado: se sumaron SHIPPING_PORT, DJANGO_SECRET_KEY y SHIPPING_DB_* para la segunda base PostgreSQL.',
+      compose: 'Editado: se agregaron shipping-db, shipping-django, SHIPPING_SERVICE_URL y 3 redes aisladas (checkout-net, payments-db-net, shipping-db-net).',
+      notas: 'Editado: se documentaron redes internas bridge, DNS interno, aislamiento de bases de datos y migraciones Django.'
+    }
   }
 ];

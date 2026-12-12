@@ -94,12 +94,29 @@
 
 ## Etapa 3 — `shipping-django` + PostgreSQL aislado + Redes internas
 
-- **Conceptos clave (redes bridge, DNS por nombre de servicio, migraciones):**
-  -
-- **Comandos útiles:**
-  -
-- **Errores encontrados y cómo los resolví:**
-  -
+### Conceptos clave (redes bridge, DNS por nombre de servicio, migraciones)
+- **Aislamiento real con múltiples redes (`networks:`):** en lugar de meter todos los contenedores en una sola red plana, separamos 3 redes bridge internas:
+  - `checkout-net`: comunicación entre microservicios (`store-php` ↔ `payments-java` ↔ `shipping-django`).
+  - `payments-db-net`: red privada exclusiva entre `payments-java` y `payments-db`.
+  - `shipping-db-net`: red privada exclusiva entre `shipping-django` y `shipping-db`.
+- **DNS interno automático por red:** Docker resuelve el nombre de cada servicio a su IP interna **solo dentro de las redes que comparte**. Así `shipping-django` resuelve `payments-java` y `shipping-db`, pero no puede ni resolver ni alcanzar `payments-db` (`Name or service not known`).
+- **Base de datos por microservicio (*Database per Service*):** `payments-db` y `shipping-db` tienen contenedores, redes, credenciales y volúmenes completamente independientes (`payments-db-data` y `shipping-db-data`).
+- **Imagen `python:3.12-slim` + variables de Python:**
+  - `PYTHONDONTWRITEBYTECODE=1` evita generar `.pyc` innecesarios.
+  - `PYTHONUNBUFFERED=1` asegura que los logs salgan en tiempo real en `docker compose logs`.
+  - `pip install --no-cache-dir` reduce el tamaño de la imagen al no guardar la caché de descarga.
+- **Migraciones al arranque + `exec` como PID 1:** `python manage.py migrate --noinput && exec gunicorn ...` garantiza que las tablas existan antes de servir tráfico y que Gunicorn reciba `SIGTERM` limpiamente (evitando `Exited (137)`).
+- **Healthcheck sin `curl`:** `python:3.12-slim` no trae `curl`; usar `["CMD", "python", "-c", "import urllib.request; ..."]` resuelve el healthcheck con el propio runtime sin instalar herramientas extra.
+
+### Comandos útiles
+- **`docker network ls`**: lista las redes Docker creadas (incluidas `checkout-net`, `payments-db-net` y `shipping-db-net`).
+- **`docker compose exec <servicio> <comando>`**: ejecuta un comando puntual adentro de un contenedor que ya está corriendo (útil para probar DNS, correr comandos de Django o depurar).
+- **Prueba de DNS y aislamiento en vivo:**
+  - `docker compose exec shipping-django python -c "import socket; print(socket.gethostbyname('payments-java'))"` → devuelve IP interna en `checkout-net`.
+  - `docker compose exec shipping-django python -c "import socket; print(socket.gethostbyname('payments-db'))"` → falla con `Name or service not known` (aislamiento confirmado).
+
+### Errores encontrados y cómo los resolví
+- *(A completar si surge alguno durante las pruebas de Etapa 3)*
 
 ---
 

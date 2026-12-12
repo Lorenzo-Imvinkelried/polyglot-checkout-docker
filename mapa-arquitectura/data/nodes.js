@@ -222,6 +222,14 @@ window.MapaArq.NODES = [
     y: 410,
     comment: 'Configuración Django 5 + conexión a su PostgreSQL aislado vía variables DB_*.'
   },
+  {
+    id: 'ship-db',
+    file: 'shipping-db (postgres:16-alpine + volumen)',
+    group: 'django',
+    x: 1990,
+    y: 575,
+    comment: 'Segunda base PostgreSQL 100% aislada en shipping-db-net con volumen propio shipping-db-data.'
+  },
 
   // --- Servicio 4: notifications-node (código base listo para Etapa 4) ---
   {

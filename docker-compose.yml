@@ -7,11 +7,56 @@ services:
       POSTGRES_PASSWORD: ${PAYMENTS_DB_PASSWORD}
     volumes:
       - payments-db-data:/var/lib/postgresql/data
+    networks:
+      - payments-db-net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PAYMENTS_DB_USER} -d ${PAYMENTS_DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  shipping-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${SHIPPING_DB_NAME}
+      POSTGRES_USER: ${SHIPPING_DB_USER}
+      POSTGRES_PASSWORD: ${SHIPPING_DB_PASSWORD}
+    volumes:
+      - shipping-db-data:/var/lib/postgresql/data
+    networks:
+      - shipping-db-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SHIPPING_DB_USER} -d ${SHIPPING_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  shipping-django:
+    build: ./services/shipping-django
+    ports:
+      - "${SHIPPING_PORT}:${SHIPPING_PORT}"
+    environment:
+      PORT: ${SHIPPING_PORT}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: "*"
+      DB_HOST: shipping-db
+      DB_PORT: 5432
+      DB_NAME: ${SHIPPING_DB_NAME}
+      DB_USER: ${SHIPPING_DB_USER}
+      DB_PASSWORD: ${SHIPPING_DB_PASSWORD}
+    depends_on:
+      shipping-db:
+        condition: service_healthy
+    networks:
+      - checkout-net
+      - shipping-db-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:${SHIPPING_PORT}/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   payments-java:
     build: ./services/payments-java
@@ -24,9 +69,15 @@ services:
       DB_NAME: ${PAYMENTS_DB_NAME}
       DB_USER: ${PAYMENTS_DB_USER}
       DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+      SHIPPING_SERVICE_URL: http://shipping-django:${SHIPPING_PORT}
     depends_on:
       payments-db:
         condition: service_healthy
+      shipping-django:
+        condition: service_healthy
+    networks:
+      - checkout-net
+      - payments-db-net
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${PAYMENTS_PORT}/health || exit 1"]
       interval: 10s
@@ -44,6 +95,8 @@ services:
     depends_on:
       payments-java:
         condition: service_healthy
+    networks:
+      - checkout-net
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${STORE_PORT}/health || exit 1"]
       interval: 10s
@@ -52,3 +105,9 @@ services:
 
 volumes:
   payments-db-data:
+  shipping-db-data:
+
+networks:
+  checkout-net:
+  payments-db-net:
+  shipping-db-net:

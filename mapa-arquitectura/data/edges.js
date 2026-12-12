@@ -48,5 +48,9 @@ window.MapaArq.EDGES = [
   { from: 'compose', to: 'pay-df', label: 'build + depends_on', addedAtStep: 5 },
   { from: 'compose', to: 'pay-db', label: 'image + volumen', addedAtStep: 5 },
   { from: 'pay-props', to: 'pay-db', label: 'JDBC :5432', addedAtStep: 5 },
-  { from: 'pay-repo', to: 'pay-db', label: 'SQL tabla payments', addedAtStep: 5 }
+  { from: 'pay-repo', to: 'pay-db', label: 'SQL tabla payments', addedAtStep: 5 },
+
+  // Paso 7 (Etapa 3): Dockerfile de shipping-django
+  { from: 'ship-df', to: 'ship-req', label: 'pip install', addedAtStep: 7 },
+  { from: 'ship-df', to: 'ship-views', label: 'migrate + gunicorn :8002', addedAtStep: 7 }
 ];

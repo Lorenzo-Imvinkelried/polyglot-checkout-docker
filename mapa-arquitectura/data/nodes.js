@@ -181,7 +181,23 @@ window.MapaArq.NODES = [
     comment: 'Contenedor PostgreSQL propio de pagos con volumen payments-db-data persistente.'
   },
 
-  // --- Servicio 3: shipping-django (código base listo para Etapa 3) ---
+  // --- Servicio 3: shipping-django ---
+  {
+    id: 'ship-df',
+    file: 'services/shipping-django/Dockerfile',
+    group: 'django',
+    x: 1680,
+    y: 240,
+    comment: 'Receta python:3.12-slim: instala requirements.txt, ejecuta migrate --noinput y arranca exec gunicorn :8002.'
+  },
+  {
+    id: 'ship-req',
+    file: 'services/shipping-django/requirements.txt',
+    group: 'django',
+    x: 1990,
+    y: 240,
+    comment: 'Dependencias Python reales: Django 5, psycopg[binary], Gunicorn y python-dotenv.'
+  },
   {
     id: 'ship-views',
     file: 'services/shipping-django/shipments/views.py',

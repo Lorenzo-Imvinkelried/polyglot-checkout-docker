@@ -22,7 +22,7 @@ window.MapaArq.STEPS = [
     created: [
       'store-composer', 'store-index', 'store-catalog', 'store-config', 'store-client',
       'pay-pom', 'pay-props', 'pay-ctrl', 'pay-svc', 'pay-repo',
-      'ship-views', 'ship-models', 'ship-settings',
+      'ship-req', 'ship-views', 'ship-models', 'ship-settings',
       'notif-index', 'notif-mailer',
       'fe-html', 'fe-js'
     ],
@@ -65,5 +65,13 @@ window.MapaArq.STEPS = [
     edited: {
       notas: 'Editado: bitácora sincronizada con cada avance y commit del repositorio.'
     }
+  },
+  {
+    step: 7,
+    shortTitle: 'Paso 7 · Django Dockerfile',
+    title: 'Paso 7 — Etapa 3: Dockerfile de shipping-django (Python + Gunicorn)',
+    description: 'Se crea la receta Docker de shipping-django sobre python:3.12-slim con pip install, migrate automático y exec gunicorn como PID 1.',
+    created: ['ship-df'],
+    edited: {}
   }
 ];

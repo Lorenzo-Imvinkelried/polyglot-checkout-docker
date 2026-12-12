@@ -153,10 +153,21 @@
   - *Bind mount* (`./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro`): enlaza un archivo puntual del host dentro del contenedor; `:ro` (*read-only*) impide que el contenedor lo modifique.
 - **Healthcheck en Alpine Nginx (`127.0.0.1` vs `localhost`):** BusyBox `wget` en Alpine puede resolver `localhost` a IPv6 (`::1`) mientras `listen 80;` escucha en IPv4; usar `http://127.0.0.1/health` evita falsos `unhealthy`.
 - **Dependencias de arranque en Nginx:** Nginx valida los hostnames de `proxy_pass` al iniciar; `depends_on` hacia `frontend-web`, `store-php` y `shipping-django` evita errores `host not found in upstream`.
+- **`.dockerignore` en cada servicio:** excluye `.env*`, `README.md`, `.git`, `vendor/`, `target/`, `node_modules/`, `__pycache__/` del *build context* para no hornear secretos en la imagen ni invalidar la caché al editar docs.
+- **Caché de capas (ordenar de lo más estable a lo más cambiante):** copiar primero el manifiesto (`composer.json`, `requirements.txt`, `package.json`, `pom.xml`), instalar dependencias (`composer install`, `pip install`, `npm install`, `mvn dependency:go-offline`), y recién después copiar el código fuente (`COPY . .` / `COPY src ./src`). Así modificar código reutiliza la capa `CACHED` de librerías.
+- **Multi-stage build en Java (`payments-java`):**
+  - Etapa 1 (`FROM maven:3.9-eclipse-temurin-21 AS builder`): compila y empaqueta `payments-service.jar`.
+  - Etapa 2 (`FROM eclipse-temurin:21-jre-alpine`): imagen final limpia que copia únicamente `app.jar` con `COPY --from=builder`, descartando Maven, JDK, caché `.m2` y código fuente (reduciendo `1.06GB` a una fracción).
+  - Al cambiar a JRE Alpine, el healthcheck pasa de `curl` a `wget -q --spider http://127.0.0.1:${PAYMENTS_PORT}/health`.
+- **`exec` en `store-php`:** `exec php -S ...` convierte a PHP en PID 1 para responder a `SIGTERM` limpiamente (evita `Exited 137`).
+- **Pesos base medidos ANTES de optimizar:** `payments-java: 1.06GB` (`358MB` contenido), `store-php: 755MB`, `shipping-django: 260MB`, `notifications-node: 213MB`, `frontend-web: 73.6MB`.
 
 ### Comandos útiles
-- **`docker compose up --build -d`**: levanta los **9 contenedores** completos (solo `gateway:8088` y `mailpit:8025` expuestos al host).
-- **`docker images --filter "reference=polyglot-checkout-docker-*"`**: muestra el peso en disco de todas las imágenes propias del proyecto (ideal para medir antes y después de optimizar Dockerfiles).
+- **`docker compose up --build -d`**: reconstruye y levanta los **9 contenedores** completos (solo `gateway:8088` y `mailpit:8025` expuestos al host).
+- **`docker images --filter "reference=polyglot-checkout-docker-*"`**: compara el peso de todas las imágenes propias antes y después de optimizar.
+- **`docker image prune`**: limpia imágenes huérfanas (`<none>`) que quedaron de builds anteriores tras optimizar.
 
 ### Errores encontrados y cómo los resolví
-- *(A completar si surge alguno durante la Etapa 5)*
+1. **Indentación en `docker-compose.yml` al editar `healthcheck.test` de `payments-java`:**
+   - *Causa:* `test:` tenía 12 espacios mientras `interval:` tenía 6 espacios (YAML exige alineación exacta de claves hermanas).
+   - *Solución:* alinear `test:` exactamente a 6 espacios junto con `interval:`.

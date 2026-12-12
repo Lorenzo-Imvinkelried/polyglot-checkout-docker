@@ -148,5 +148,17 @@ window.MapaArq.STEPS = [
       'ship-df': 'Editado: COPY requirements.txt antes de COPY . . para cachear pip install.',
       'notif-df': 'Editado: COPY package.json antes de COPY . . para cachear npm install.'
     }
+  },
+  {
+    step: 15,
+    shortTitle: 'Paso 15 · Multi-stage Java',
+    title: 'Paso 15 — Etapa 5 (final): Multi-stage build en Java y .dockerignore restantes',
+    description: 'Se separa compilación (Maven + JDK 21) de ejecución (JRE 21 Alpine) en payments-java, se suma wget healthcheck y se completan todos los .dockerignore.',
+    created: ['pay-ignore', 'fe-ignore'],
+    edited: {
+      'pay-df': 'Editado: multi-stage build (AS builder con mvn dependency:go-offline → eclipse-temurin:21-jre-alpine solo con app.jar).',
+      compose: 'Editado: healthcheck de payments-java actualizado de curl a wget sobre 127.0.0.1 por cambio a Alpine JRE.',
+      notas: 'Editado: se documentaron .dockerignore, caché de capas, multi-stage build y tabla de tamaños antes/después.'
+    }
   }
 ];

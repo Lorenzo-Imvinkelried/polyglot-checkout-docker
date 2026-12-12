@@ -83,5 +83,9 @@ window.MapaArq.EDGES = [
   // Paso 14 (Etapa 5): .dockerignore y caché de capas (PHP, Django, Node)
   { from: 'store-ignore', to: 'store-df', label: 'filtra build context', addedAtStep: 14 },
   { from: 'ship-ignore', to: 'ship-df', label: 'filtra build context', addedAtStep: 14 },
-  { from: 'notif-ignore', to: 'notif-df', label: 'filtra build context', addedAtStep: 14 }
+  { from: 'notif-ignore', to: 'notif-df', label: 'filtra build context', addedAtStep: 14 },
+
+  // Paso 15 (Etapa 5): Multi-stage build en Java + .dockerignore Java y Frontend
+  { from: 'pay-ignore', to: 'pay-df', label: 'filtra build context', addedAtStep: 15 },
+  { from: 'fe-ignore', to: 'fe-df', label: 'filtra build context', addedAtStep: 15 }
 ];

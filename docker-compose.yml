@@ -110,7 +110,7 @@ services:
       - checkout-net
       - payments-db-net
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:${PAYMENTS_PORT}/health || exit 1"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:${PAYMENTS_PORT}/health"]
       interval: 10s
       timeout: 5s
       retries: 5

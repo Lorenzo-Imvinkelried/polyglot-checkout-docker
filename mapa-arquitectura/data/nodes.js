@@ -133,12 +133,20 @@ window.MapaArq.NODES = [
 
   // --- Servicio 2: payments-java + PostgreSQL ---
   {
+    id: 'pay-ignore',
+    file: 'services/payments-java/.dockerignore',
+    group: 'java',
+    x: 1030,
+    y: 70,
+    comment: 'Excluye target/, .env*, README.md y .git del contexto de build de Maven.'
+  },
+  {
     id: 'pay-df',
     file: 'services/payments-java/Dockerfile',
     group: 'java',
     x: 1030,
     y: 240,
-    comment: 'Receta Maven + Java 21 (single-stage provisorio): compila el JAR y ejecuta java -jar.'
+    comment: 'Multi-stage build: builder (Maven + JDK 21 + go-offline) → runtime eclipse-temurin:21-jre-alpine solo con app.jar.'
   },
   {
     id: 'pay-pom',
@@ -313,6 +321,14 @@ window.MapaArq.NODES = [
     x: 700,
     y: 910,
     comment: 'Llama por fetch a /api/store/* y /api/shipping/* (rutas relativas listas para Nginx).'
+  },
+  {
+    id: 'fe-ignore',
+    file: 'services/frontend-web/.dockerignore',
+    group: 'front',
+    x: 60,
+    y: 1080,
+    comment: 'Excluye .env*, README.md, package.json y .git del contexto de build del frontend.'
   },
   {
     id: 'fe-df',

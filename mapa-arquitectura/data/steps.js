@@ -23,7 +23,7 @@ window.MapaArq.STEPS = [
       'store-composer', 'store-index', 'store-catalog', 'store-config', 'store-client',
       'pay-pom', 'pay-props', 'pay-ctrl', 'pay-svc', 'pay-repo',
       'ship-req', 'ship-views', 'ship-models', 'ship-settings',
-      'notif-index', 'notif-mailer',
+      'notif-pkg', 'notif-index', 'notif-mailer',
       'fe-html', 'fe-js'
     ],
     edited: {}
@@ -96,5 +96,13 @@ window.MapaArq.STEPS = [
       'pay-svc': 'Editado (fix): serializa JSON a byte[] y envía Content-Length explícito para compatibilidad con Gunicorn/Django WSGI.',
       notas: 'Editado: se registró el bug real de Transfer-Encoding chunked entre Spring RestClient y Django WSGI.'
     }
+  },
+  {
+    step: 10,
+    shortTitle: 'Paso 10 · Node Dockerfile',
+    title: 'Paso 10 — Etapa 4: Dockerfile de notifications-node (Node 20 Alpine)',
+    description: 'Se crea la receta liviana node:20-alpine para notifications-node ejecutando node src/index.js directo como PID 1.',
+    created: ['notif-df'],
+    edited: {}
   }
 ];

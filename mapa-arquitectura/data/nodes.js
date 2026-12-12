@@ -231,7 +231,23 @@ window.MapaArq.NODES = [
     comment: 'Segunda base PostgreSQL 100% aislada en shipping-db-net con volumen propio shipping-db-data.'
   },
 
-  // --- Servicio 4: notifications-node (código base listo para Etapa 4) ---
+  // --- Servicio 4: notifications-node ---
+  {
+    id: 'notif-df',
+    file: 'services/notifications-node/Dockerfile',
+    group: 'node',
+    x: 1680,
+    y: 910,
+    comment: 'Receta node:20-alpine: ejecuta npm install --omit=dev y corre node src/index.js directo como PID 1.'
+  },
+  {
+    id: 'notif-pkg',
+    file: 'services/notifications-node/package.json',
+    group: 'node',
+    x: 1990,
+    y: 910,
+    comment: 'Dependencias Node.js reales: Express, Nodemailer y dotenv.'
+  },
   {
     id: 'notif-index',
     file: 'services/notifications-node/src/index.js',

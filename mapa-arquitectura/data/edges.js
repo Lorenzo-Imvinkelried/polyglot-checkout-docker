@@ -58,5 +58,9 @@ window.MapaArq.EDGES = [
   { from: 'compose', to: 'ship-df', label: 'build + checkout-net', addedAtStep: 8 },
   { from: 'compose', to: 'ship-db', label: 'image + shipping-db-net', addedAtStep: 8 },
   { from: 'ship-settings', to: 'ship-db', label: 'DB_* :5432', addedAtStep: 8 },
-  { from: 'ship-models', to: 'ship-db', label: 'SQL tabla shipments', addedAtStep: 8 }
+  { from: 'ship-models', to: 'ship-db', label: 'SQL tabla shipments', addedAtStep: 8 },
+
+  // Paso 10 (Etapa 4): Dockerfile de notifications-node
+  { from: 'notif-df', to: 'notif-pkg', label: 'npm install --omit=dev', addedAtStep: 10 },
+  { from: 'notif-df', to: 'notif-index', label: 'node src/index.js :8003', addedAtStep: 10 }
 ];

@@ -3,91 +3,87 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Circuito de Compra — Mapa de Conexiones</title>
+  <title>Circuito de Compra — Vista de un Vistazo</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="toolbar">
-    <div class="toolbar-top">
-      <div class="brand">
-        <h1 class="title">Circuito de Compra</h1>
-        <span class="subtitle">Tocá cualquier bloque para ver quién lo llama y a quién llama</span>
-      </div>
-
-      <div class="controls-group">
-        <div class="segmented" role="group" aria-label="Vista">
-          <button id="mode-app" type="button" class="active">Flujo de compra</button>
-          <button id="mode-all" type="button">Todo (con Docker)</button>
-        </div>
-
-        <button id="toggle-history" type="button" class="toggle-btn" aria-pressed="false">
-          Historial paso a paso
-        </button>
-
-        <span class="divider"></span>
-
-        <button id="zoom-out" type="button" title="Alejar">−</button>
-        <button id="zoom-fit" type="button" title="Encuadrar vista">Encuadrar</button>
-        <button id="zoom-in" type="button" title="Acercar">+</button>
-      </div>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Circuito de Compra</h1>
+      <span>Tocá cualquier bloque para ver sus archivos internos</span>
     </div>
 
-    <div id="history-drawer" class="history-drawer hidden">
-      <div class="history-row">
-        <div class="history-nav">
-          <button id="step-prev" type="button" title="Paso anterior (←)">←</button>
-          <button id="step-next" type="button" title="Paso siguiente (→)">→</button>
-        </div>
-        <div class="step-pills" id="step-pills"></div>
-      </div>
-      <div class="step-banner" id="step-banner"></div>
+    <div class="segmented" role="group" aria-label="Vista">
+      <button id="view-live" type="button" class="active">Cómo funciona (en vivo)</button>
+      <button id="view-docker" type="button">Cómo lo arma Docker</button>
+    </div>
+
+    <div class="actions">
+      <button id="toggle-tour" type="button" class="action-btn">▶ Recorrer una compra</button>
+      <button id="toggle-history" type="button" class="action-btn">Historial (15 pasos)</button>
     </div>
   </header>
 
-  <div id="viewport">
-    <div id="world">
-      <div id="columns-layer"></div>
-      <div id="nodes-layer"></div>
-      <svg id="edges-layer">
-        <defs>
-          <marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"></path>
-          </marker>
-          <marker id="arrow-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"></path>
-          </marker>
-          <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"></path>
-          </marker>
-          <marker id="arrow-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"></path>
-          </marker>
-        </defs>
-      </svg>
+  <main class="workspace">
+    <div class="stage-pane">
+      <!-- Vista 1: Todo el sistema en vivo en 1 sola pantalla (0 scroll) -->
+      <div id="live-stage" class="live-stage">
+        <div id="diagram-canvas" class="diagram-canvas">
+          <div id="diagram-grid" class="diagram-grid"></div>
+          <svg id="diagram-arrows" class="diagram-arrows">
+            <defs>
+              <marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7b8ba3"></path>
+              </marker>
+              <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"></path>
+              </marker>
+              <marker id="arrow-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"></path>
+              </marker>
+              <marker id="arrow-tour" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"></path>
+              </marker>
+            </defs>
+          </svg>
+        </div>
+
+        <div id="tour-bar" class="tour-bar hidden"></div>
+      </div>
+
+      <!-- Vista 2: Cómo lo arma Docker en 1 sola pantalla (0 scroll) -->
+      <div id="docker-stage" class="docker-stage hidden"></div>
+    </div>
+
+    <!-- Nivel 2: Panel lateral a demanda con los archivos del bloque seleccionado -->
+    <aside id="detail-drawer" class="detail-drawer hidden" aria-live="polite"></aside>
+  </main>
+
+  <!-- Modal opcional: Historial paso a paso -->
+  <div id="history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Historial de construcción">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>Cómo se construyó paso a paso</h2>
+          <p><span class="hist-pill created">+ Nuevo</span> <span class="hist-pill edited">~ Editado</span> a lo largo de las 5 etapas.</p>
+        </div>
+        <button id="history-close" type="button" class="drawer-close" title="Cerrar (Esc)">✕</button>
+      </div>
+      <div id="history-body" class="modal-body"></div>
     </div>
   </div>
 
-  <aside id="inspector" class="inspector hidden" aria-live="polite"></aside>
-
-  <footer class="legend">
-    <span class="legend-item"><span class="line-sample in"></span>Quién lo llama</span>
-    <span class="legend-item"><span class="line-sample out"></span>A quién llama</span>
-    <span id="history-legend" class="history-legend hidden">
-      <span class="divider"></span>
-      <span class="legend-item"><span class="swatch swatch-created"></span>Nuevo</span>
-      <span class="legend-item"><span class="swatch swatch-edited"></span>Editado</span>
-    </span>
-  </footer>
-
-  <!-- Módulos separados por responsabilidad (funciona directo con file:// sin servidor) -->
-  <script src="data/columns.js"></script>
-  <script src="data/nodes.js"></script>
-  <script src="data/edges.js"></script>
-  <script src="data/steps.js"></script>
+  <!-- Módulos separados por responsabilidad (compatible con file:// sin servidor) -->
+  <script src="data/services.js"></script>
+  <script src="data/tour.js"></script>
+  <script src="data/docker-view.js"></script>
+  <script src="data/history.js"></script>
   <script src="js/state.js"></script>
-  <script src="js/layout.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/interactions.js"></script>
+  <script src="js/diagram.js"></script>
+  <script src="js/docker-view.js"></script>
+  <script src="js/drawer.js"></script>
+  <script src="js/tour.js"></script>
+  <script src="js/history.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

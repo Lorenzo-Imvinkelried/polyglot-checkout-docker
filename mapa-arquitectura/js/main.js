@@ -1,95 +1,102 @@
 window.MapaArq = window.MapaArq || {};
 
 (function (ns) {
-  function goToStep(stepNumber) {
-    const minStep = ns.STEPS[0].step;
-    const maxStep = ns.STEPS[ns.STEPS.length - 1].step;
-    const clamped = Math.max(minStep, Math.min(maxStep, stepNumber));
-    if (clamped === ns.state.currentStep) return;
+  const liveStageEl = document.getElementById('live-stage');
+  const dockerStageEl = document.getElementById('docker-stage');
+  const liveBtn = document.getElementById('view-live');
+  const dockerBtn = document.getElementById('view-docker');
+  const tourBtn = document.getElementById('toggle-tour');
+  const historyBtn = document.getElementById('toggle-history');
+  const historyCloseBtn = document.getElementById('history-close');
+  const historyModalEl = document.getElementById('history-modal');
+  const diagramCanvasEl = document.getElementById('diagram-canvas');
 
-    ns.state.currentStep = clamped;
-    ns.state.selectedId = null;
-    ns.state.hoveredId = null;
+  function renderApp() {
+    const isLive = ns.state.view === 'live';
+    liveBtn.classList.toggle('active', isLive);
+    dockerBtn.classList.toggle('active', !isLive);
+    liveStageEl.classList.toggle('hidden', !isLive);
+    dockerStageEl.classList.toggle('hidden', isLive);
 
-    if (ns.state.viewMode === 'app' && ns.getVisibleNodes().length === 0) {
-      ns.state.viewMode = 'all';
+    if (isLive) {
+      ns.renderLiveDiagram();
+    } else {
+      ns.renderDockerView();
     }
 
-    ns.renderAll();
-    ns.fitView();
+    ns.renderDrawer();
+    ns.renderTourBar();
+    ns.renderHistory();
   }
 
-  function setViewMode(mode) {
-    if (ns.state.viewMode === mode) return;
-    ns.state.viewMode = mode;
-    ns.state.selectedId = null;
-    ns.state.hoveredId = null;
+  liveBtn.addEventListener('click', () => {
+    ns.state.view = 'live';
+    renderApp();
+  });
 
-    if (mode === 'app' && ns.getVisibleNodes().length === 0) {
-      ns.state.currentStep = ns.state.latestStep;
+  dockerBtn.addEventListener('click', () => {
+    if (ns.state.tourIndex >= 0) ns.stopTour();
+    ns.state.view = 'docker';
+    renderApp();
+  });
+
+  tourBtn.addEventListener('click', ns.toggleTour);
+
+  historyBtn.addEventListener('click', () => {
+    ns.state.historyOpen = !ns.state.historyOpen;
+    ns.renderHistory();
+  });
+
+  historyCloseBtn.addEventListener('click', () => {
+    ns.state.historyOpen = false;
+    ns.renderHistory();
+  });
+
+  historyModalEl.addEventListener('click', (event) => {
+    if (event.target === historyModalEl) {
+      ns.state.historyOpen = false;
+      ns.renderHistory();
     }
+  });
 
-    ns.renderAll();
-    ns.fitView();
-  }
-
-  function toggleHistory() {
-    ns.state.historyMode = !ns.state.historyMode;
-    ns.state.selectedId = null;
-    ns.state.hoveredId = null;
-
-    if (!ns.state.historyMode) {
-      ns.state.currentStep = ns.state.latestStep;
-    } else if (ns.state.viewMode === 'app' && ns.getVisibleNodes().length === 0) {
-      ns.state.viewMode = 'all';
+  diagramCanvasEl.addEventListener('click', () => {
+    if (ns.state.selectedId) {
+      ns.state.selectedId = null;
+      renderApp();
     }
-
-    ns.renderAll();
-    ns.fitView();
-  }
-
-  document.getElementById('step-pills').addEventListener('click', (event) => {
-    const btn = event.target.closest('button[data-step]');
-    if (!btn) return;
-    goToStep(Number(btn.dataset.step));
   });
-
-  document.getElementById('step-prev').addEventListener('click', () => {
-    goToStep(ns.state.currentStep - 1);
-  });
-
-  document.getElementById('step-next').addEventListener('click', () => {
-    goToStep(ns.state.currentStep + 1);
-  });
-
-  document.getElementById('mode-app').addEventListener('click', () => setViewMode('app'));
-  document.getElementById('mode-all').addEventListener('click', () => setViewMode('all'));
-  document.getElementById('toggle-history').addEventListener('click', toggleHistory);
-
-  document.getElementById('zoom-in').addEventListener('click', () => {
-    ns.state.scale = Math.min(1.6, ns.state.scale * 1.15);
-    ns.applyTransform();
-  });
-
-  document.getElementById('zoom-out').addEventListener('click', () => {
-    ns.state.scale = Math.max(0.25, ns.state.scale * 0.85);
-    ns.applyTransform();
-  });
-
-  document.getElementById('zoom-fit').addEventListener('click', ns.fitView);
 
   window.addEventListener('keydown', (event) => {
-    if (ns.state.historyMode && event.key === 'ArrowLeft') {
-      goToStep(ns.state.currentStep - 1);
-    } else if (ns.state.historyMode && event.key === 'ArrowRight') {
-      goToStep(ns.state.currentStep + 1);
-    } else if (event.key === 'Escape' && ns.state.selectedId) {
-      ns.state.selectedId = null;
-      ns.renderAll();
+    if (event.key === 'Escape') {
+      if (ns.state.historyOpen) {
+        ns.state.historyOpen = false;
+        ns.renderHistory();
+      } else if (ns.state.selectedId) {
+        ns.state.selectedId = null;
+        renderApp();
+      } else if (ns.state.tourIndex >= 0) {
+        ns.stopTour();
+      }
+    } else if (ns.state.tourIndex >= 0 && event.key === 'ArrowRight') {
+      ns.stepTour(1);
+    } else if (ns.state.tourIndex >= 0 && event.key === 'ArrowLeft') {
+      ns.stepTour(-1);
     }
   });
 
-  ns.initInteractions();
-  ns.renderAll();
-  ns.fitView();
+  // Recalcula flechas al redimensionar pantalla o al abrir/cerrar el panel lateral
+  if (typeof ResizeObserver !== 'undefined') {
+    const observer = new ResizeObserver(() => {
+      if (ns.state.view === 'live') {
+        requestAnimationFrame(ns.renderArrows);
+      }
+    });
+    observer.observe(diagramCanvasEl);
+  }
+  window.addEventListener('resize', () => {
+    if (ns.state.view === 'live') ns.renderArrows();
+  });
+
+  ns.renderApp = renderApp;
+  renderApp();
 })(window.MapaArq);

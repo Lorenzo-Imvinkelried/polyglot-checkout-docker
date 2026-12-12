@@ -1,0 +1,11 @@
+# Variables de entorno locales (nunca subir secretos reales)
+.env
+**/.env
+
+# Dependencias y artefactos compilados
+vendor/
+node_modules/
+target/
+__pycache__/
+*.pyc
+.DS_Store

@@ -80,7 +80,15 @@ window.MapaArq.NODES = [
     group: 'php',
     x: 380,
     y: 240,
-    comment: 'Receta PHP 8.3 + unzip + Composer 2: instala vendor/ y arranca php -S 0.0.0.0:8001.'
+    comment: 'Receta PHP 8.3 + Composer 2 con caché de capas (composer.json primero) y exec php en 0.0.0.0:8001.'
+  },
+  {
+    id: 'store-ignore',
+    file: 'services/store-php/.dockerignore',
+    group: 'php',
+    x: 700,
+    y: 240,
+    comment: 'Excluye vendor/, .env*, README.md y .git del contexto de build para no filtrar secretos ni romper caché.'
   },
   {
     id: 'store-composer',
@@ -199,6 +207,14 @@ window.MapaArq.NODES = [
     comment: 'Dependencias Python reales: Django 5, psycopg[binary], Gunicorn y python-dotenv.'
   },
   {
+    id: 'ship-ignore',
+    file: 'services/shipping-django/.dockerignore',
+    group: 'django',
+    x: 2300,
+    y: 240,
+    comment: 'Excluye __pycache__, *.pyc, .venv/, .env* y README.md del contexto de build.'
+  },
+  {
     id: 'ship-views',
     file: 'services/shipping-django/shipments/views.py',
     group: 'django',
@@ -247,6 +263,14 @@ window.MapaArq.NODES = [
     x: 1990,
     y: 910,
     comment: 'Dependencias Node.js reales: Express, Nodemailer y dotenv.'
+  },
+  {
+    id: 'notif-ignore',
+    file: 'services/notifications-node/.dockerignore',
+    group: 'node',
+    x: 2300,
+    y: 910,
+    comment: 'Excluye node_modules/, .env*, README.md y .git del contexto de build.'
   },
   {
     id: 'notif-index',

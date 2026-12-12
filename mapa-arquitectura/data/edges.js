@@ -78,5 +78,10 @@ window.MapaArq.EDGES = [
 
   // Paso 13 (Etapa 5): frontend-web + gateway en Compose
   { from: 'compose', to: 'fe-df', label: 'build + checkout-net', addedAtStep: 13 },
-  { from: 'compose', to: 'nginx-conf', label: 'bind mount :ro (:8088)', addedAtStep: 13 }
+  { from: 'compose', to: 'nginx-conf', label: 'bind mount :ro (:8088)', addedAtStep: 13 },
+
+  // Paso 14 (Etapa 5): .dockerignore y caché de capas (PHP, Django, Node)
+  { from: 'store-ignore', to: 'store-df', label: 'filtra build context', addedAtStep: 14 },
+  { from: 'ship-ignore', to: 'ship-df', label: 'filtra build context', addedAtStep: 14 },
+  { from: 'notif-ignore', to: 'notif-df', label: 'filtra build context', addedAtStep: 14 }
 ];

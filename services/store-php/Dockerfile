@@ -6,12 +6,13 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
-COPY . .
-
+COPY composer.json ./
 RUN composer install --no-dev --no-interaction
+
+COPY . .
 
 ENV PORT=8001
 
 EXPOSE 8001
 
-CMD ["sh", "-c", "php -S 0.0.0.0:${PORT} -t public public/index.php"]
+CMD ["sh", "-c", "exec php -S 0.0.0.0:${PORT} -t public public/index.php"]

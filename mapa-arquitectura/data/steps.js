@@ -136,5 +136,17 @@ window.MapaArq.STEPS = [
       compose: 'Editado: se agregaron frontend-web y gateway (:ro) y se quitaron ports: de los 4 backends para centralizar todo el tráfico.',
       notas: 'Editado: se documentaron reverse proxy Nginx, barra final en proxy_pass, bind mount :ro y cierre de puertos backend.'
     }
+  },
+  {
+    step: 14,
+    shortTitle: 'Paso 14 · Caché + .dockerignore',
+    title: 'Paso 14 — Etapa 5: .dockerignore y caché de capas en PHP, Django y Node',
+    description: 'Se excluyen archivos locales/secretos del build context y se copian los manifiestos de dependencias antes del código fuente.',
+    created: ['store-ignore', 'ship-ignore', 'notif-ignore'],
+    edited: {
+      'store-df': 'Editado: COPY composer.json antes de COPY . . (caché) y exec php como PID 1.',
+      'ship-df': 'Editado: COPY requirements.txt antes de COPY . . para cachear pip install.',
+      'notif-df': 'Editado: COPY package.json antes de COPY . . para cachear npm install.'
+    }
   }
 ];

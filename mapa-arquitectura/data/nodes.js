@@ -1,349 +1,392 @@
 window.MapaArq = window.MapaArq || {};
 
 /**
- * Catálogo de archivos/nodos del proyecto.
- * Cada vez que el laboratorio agrega un archivo nuevo, se suma un objeto acá.
+ * Nodos expresados en lenguaje natural + nombre exacto del archivo.
+ * - col: columna fija a la que pertenece (ver data/columns.js).
+ * - row: fila fija dentro de esa columna (todas a la misma distancia).
+ * - layer: 'app' (flujo de negocio) o 'infra' (Docker / docs / configuración).
  */
 window.MapaArq.NODES = [
-  // --- Documentación y Git ---
+  // --- Columna: Guía y control ---
   {
     id: 'agents',
+    col: 'docs',
+    row: 0,
+    layer: 'infra',
+    title: 'Reglas del laboratorio',
     file: 'AGENTS.md',
-    group: 'docs',
-    x: 60,
-    y: 70,
-    comment: 'Reglas permanentes: infraestructura siempre manual en el chat, 5 etapas y cero runtimes locales.'
+    comment: 'Define que vos escribís toda la infraestructura paso a paso y en 5 etapas.'
   },
   {
     id: 'readme',
+    col: 'docs',
+    row: 1,
+    layer: 'infra',
+    title: 'Guía general del sistema',
     file: 'README.md',
-    group: 'docs',
-    x: 60,
-    y: 230,
-    comment: 'Arquitectura general del Circuito de Compra Online, flujo completo y tabla de puertos.'
+    comment: 'Explica el recorrido de una compra, los servicios y el plan de aprendizaje.'
   },
   {
     id: 'notas',
+    col: 'docs',
+    row: 2,
+    layer: 'infra',
+    title: 'Cuaderno de apuntes',
     file: 'NOTAS.md',
-    group: 'docs',
-    x: 60,
-    y: 390,
-    comment: 'Bitácora de aprendizaje con conceptos, comandos, flags y errores resueltos en cada etapa.'
+    comment: 'Guarda en español todo lo aprendido, comandos usados y errores resueltos.'
   },
   {
     id: 'gw-readme',
+    col: 'docs',
+    row: 3,
+    layer: 'infra',
+    title: 'Mapa de rutas de entrada',
     file: 'gateway/README.md',
-    group: 'docs',
-    x: 60,
-    y: 550,
-    comment: 'Carpeta reservada para nginx.conf en la Etapa 5 con el contrato de rutas /api/*.'
+    comment: 'Documenta a qué servicio debe enviar cada dirección la puerta de entrada.'
   },
   {
     id: 'gitignore',
+    col: 'docs',
+    row: 4,
+    layer: 'infra',
+    title: 'Lista de archivos privados',
     file: '.gitignore',
-    group: 'docs',
-    x: 60,
-    y: 710,
-    comment: 'Bloquea .env y artefactos locales para no subir secretos ni carpetas pesadas a Git.'
+    comment: 'Bloquea claves y archivos pesados para que nunca se suban por error a GitHub.'
   },
   {
     id: 'mapa-dir',
+    col: 'docs',
+    row: 5,
+    layer: 'infra',
+    title: 'Este mapa visual',
     file: 'mapa-arquitectura/',
-    group: 'docs',
-    x: 60,
-    y: 870,
-    comment: 'Canvas visual modular (HTML + CSS + data/ + js/) para recorrer los archivos paso a paso.'
+    comment: 'Tablero modular que muestra cómo crece y se conecta el sistema paso a paso.'
   },
 
-  // --- Infraestructura Docker raíz ---
-  {
-    id: 'env',
-    file: '.env',
-    group: 'infra',
-    x: 380,
-    y: 70,
-    comment: 'Variables locales (puertos y credenciales DB). Docker Compose lo lee automáticamente desde la raíz.'
-  },
-  {
-    id: 'compose',
-    file: 'docker-compose.yml',
-    group: 'infra',
-    x: 700,
-    y: 70,
-    comment: 'Orquesta contenedores, inyecta .env, declara volúmenes, healthchecks y orden con depends_on.'
-  },
-
-  // --- Servicio 1: store-php ---
-  {
-    id: 'store-df',
-    file: 'services/store-php/Dockerfile',
-    group: 'php',
-    x: 380,
-    y: 240,
-    comment: 'Receta PHP 8.3 + Composer 2 con caché de capas (composer.json primero) y exec php en 0.0.0.0:8001.'
-  },
-  {
-    id: 'store-ignore',
-    file: 'services/store-php/.dockerignore',
-    group: 'php',
-    x: 700,
-    y: 240,
-    comment: 'Excluye vendor/, .env*, README.md y .git del contexto de build para no filtrar secretos ni romper caché.'
-  },
-  {
-    id: 'store-composer',
-    file: 'services/store-php/composer.json',
-    group: 'php',
-    x: 380,
-    y: 410,
-    comment: 'Dependencias reales de PHP: Slim 4, Slim PSR-7, Guzzle HTTP y phpdotenv.'
-  },
-  {
-    id: 'store-index',
-    file: 'services/store-php/public/index.php',
-    group: 'php',
-    x: 380,
-    y: 575,
-    comment: 'Front controller Slim: expone GET /health, GET /products y POST /checkout.'
-  },
-  {
-    id: 'store-catalog',
-    file: 'services/store-php/src/Catalog.php',
-    group: 'php',
-    x: 380,
-    y: 740,
-    comment: 'Catálogo fijo de 3 productos para mantener store-php 100% stateless en Etapa 1.'
-  },
-  {
-    id: 'store-config',
-    file: 'services/store-php/src/Config.php',
-    group: 'php',
-    x: 700,
-    y: 410,
-    comment: 'Lee PORT, PAYMENTS_SERVICE_URL y HTTP_TIMEOUT desde variables de entorno.'
-  },
-  {
-    id: 'store-client',
-    file: 'services/store-php/src/PaymentsClient.php',
-    group: 'php',
-    x: 700,
-    y: 575,
-    comment: 'Cliente Guzzle que envía POST /payments a payments-java y captura errores HTTP o de red.'
-  },
-
-  // --- Servicio 2: payments-java + PostgreSQL ---
-  {
-    id: 'pay-ignore',
-    file: 'services/payments-java/.dockerignore',
-    group: 'java',
-    x: 1030,
-    y: 70,
-    comment: 'Excluye target/, .env*, README.md y .git del contexto de build de Maven.'
-  },
-  {
-    id: 'pay-df',
-    file: 'services/payments-java/Dockerfile',
-    group: 'java',
-    x: 1030,
-    y: 240,
-    comment: 'Multi-stage build: builder (Maven + JDK 21 + go-offline) → runtime eclipse-temurin:21-jre-alpine solo con app.jar.'
-  },
-  {
-    id: 'pay-pom',
-    file: 'services/payments-java/pom.xml',
-    group: 'java',
-    x: 1350,
-    y: 240,
-    comment: 'Configura Spring Boot 3, JPA, Validation y driver PostgreSQL generando payments-service.jar.'
-  },
-  {
-    id: 'pay-props',
-    file: 'services/payments-java/.../application.properties',
-    group: 'java',
-    x: 1350,
-    y: 410,
-    comment: 'Conecta PostgreSQL, puerto y URLs downstream leyendo variables de entorno sin localhost.'
-  },
-  {
-    id: 'pay-ctrl',
-    file: 'services/payments-java/.../PaymentController.java',
-    group: 'java',
-    x: 1030,
-    y: 410,
-    comment: 'Expone POST /payments y GET /payments/{id} (HealthController responde GET /health).'
-  },
-  {
-    id: 'pay-svc',
-    file: 'services/payments-java/.../PaymentService.java',
-    group: 'java',
-    x: 1030,
-    y: 575,
-    comment: 'Valida tarjeta mock (16 dígitos; 0000 rechaza), persiste pago y notifica a Shipping/Notifications.'
-  },
-  {
-    id: 'pay-repo',
-    file: 'services/payments-java/.../Payment.java + Repository',
-    group: 'java',
-    x: 1030,
-    y: 740,
-    comment: 'Entidad JPA y repositorio Spring Data para guardar filas en la tabla payments.'
-  },
-  {
-    id: 'pay-db',
-    file: 'payments-db (postgres:16-alpine + volumen)',
-    group: 'java',
-    x: 1350,
-    y: 740,
-    comment: 'Contenedor PostgreSQL propio de pagos con volumen payments-db-data persistente.'
-  },
-
-  // --- Servicio 3: shipping-django ---
-  {
-    id: 'ship-df',
-    file: 'services/shipping-django/Dockerfile',
-    group: 'django',
-    x: 1680,
-    y: 240,
-    comment: 'Receta python:3.12-slim: instala requirements.txt, ejecuta migrate --noinput y arranca exec gunicorn :8002.'
-  },
-  {
-    id: 'ship-req',
-    file: 'services/shipping-django/requirements.txt',
-    group: 'django',
-    x: 1990,
-    y: 240,
-    comment: 'Dependencias Python reales: Django 5, psycopg[binary], Gunicorn y python-dotenv.'
-  },
-  {
-    id: 'ship-ignore',
-    file: 'services/shipping-django/.dockerignore',
-    group: 'django',
-    x: 2300,
-    y: 240,
-    comment: 'Excluye __pycache__, *.pyc, .venv/, .env* y README.md del contexto de build.'
-  },
-  {
-    id: 'ship-views',
-    file: 'services/shipping-django/shipments/views.py',
-    group: 'django',
-    x: 1680,
-    y: 410,
-    comment: 'Expone GET /health, POST /shipments (genera TRK-...) y GET /shipments/<id>.'
-  },
-  {
-    id: 'ship-models',
-    file: 'services/shipping-django/shipments/models.py',
-    group: 'django',
-    x: 1680,
-    y: 575,
-    comment: 'Modelo Shipment (status=IN_TRANSIT) + migración 0001_initial.py lista para PostgreSQL.'
-  },
-  {
-    id: 'ship-settings',
-    file: 'services/shipping-django/config/settings.py',
-    group: 'django',
-    x: 1990,
-    y: 410,
-    comment: 'Configuración Django 5 + conexión a su PostgreSQL aislado vía variables DB_*.'
-  },
-  {
-    id: 'ship-db',
-    file: 'shipping-db (postgres:16-alpine + volumen)',
-    group: 'django',
-    x: 1990,
-    y: 575,
-    comment: 'Segunda base PostgreSQL 100% aislada en shipping-db-net con volumen propio shipping-db-data.'
-  },
-
-  // --- Servicio 4: notifications-node ---
-  {
-    id: 'notif-df',
-    file: 'services/notifications-node/Dockerfile',
-    group: 'node',
-    x: 1680,
-    y: 910,
-    comment: 'Receta node:20-alpine: ejecuta npm install --omit=dev y corre node src/index.js directo como PID 1.'
-  },
-  {
-    id: 'notif-pkg',
-    file: 'services/notifications-node/package.json',
-    group: 'node',
-    x: 1990,
-    y: 910,
-    comment: 'Dependencias Node.js reales: Express, Nodemailer y dotenv.'
-  },
-  {
-    id: 'notif-ignore',
-    file: 'services/notifications-node/.dockerignore',
-    group: 'node',
-    x: 2300,
-    y: 910,
-    comment: 'Excluye node_modules/, .env*, README.md y .git del contexto de build.'
-  },
-  {
-    id: 'notif-index',
-    file: 'services/notifications-node/src/index.js',
-    group: 'node',
-    x: 1680,
-    y: 740,
-    comment: 'API Express que expone GET /health y POST /notify para despachar correos.'
-  },
-  {
-    id: 'notif-mailer',
-    file: 'services/notifications-node/src/mailer.js',
-    group: 'node',
-    x: 1990,
-    y: 740,
-    comment: 'Arma correo HTML/texto con Nodemailer hacia SMTP_HOST/SMTP_PORT (Mailpit en Etapa 4).'
-  },
-  {
-    id: 'mailpit',
-    file: 'mailpit (axllent/mailpit)',
-    group: 'node',
-    x: 2300,
-    y: 740,
-    comment: 'Servidor SMTP privado (:1025 en notifications-net) + bandeja web publicada en http://localhost:8025.'
-  },
-
-  // --- Servicio 5: frontend-web (código base listo para Etapa 5) ---
-  {
-    id: 'fe-html',
-    file: 'services/frontend-web/public/index.html',
-    group: 'front',
-    x: 380,
-    y: 910,
-    comment: 'Interfaz web para ver el catálogo, probar tarjeta y consultar tracking.'
-  },
-  {
-    id: 'fe-js',
-    file: 'services/frontend-web/public/app.js',
-    group: 'front',
-    x: 700,
-    y: 910,
-    comment: 'Llama por fetch a /api/store/* y /api/shipping/* (rutas relativas listas para Nginx).'
-  },
+  // --- Columna: Web y puerta única ---
   {
     id: 'fe-ignore',
+    col: 'front',
+    row: 0,
+    layer: 'infra',
+    title: 'Filtro del empaquetado web',
     file: 'services/frontend-web/.dockerignore',
-    group: 'front',
-    x: 60,
-    y: 1080,
-    comment: 'Excluye .env*, README.md, package.json y .git del contexto de build del frontend.'
+    comment: 'Deja afuera notas y archivos sobrantes al armar la caja de la web.'
   },
   {
     id: 'fe-df',
+    col: 'front',
+    row: 1,
+    layer: 'infra',
+    title: 'Receta de la caja web',
     file: 'services/frontend-web/Dockerfile',
-    group: 'front',
-    x: 380,
-    y: 1080,
-    comment: 'Receta nginx:1.27-alpine (~45MB): copia public/ a /usr/share/nginx/html y expone puerto 80.'
+    comment: 'Empaqueta la pantalla web dentro de un servidor liviano para mostrarla en el navegador.'
+  },
+  {
+    id: 'fe-html',
+    col: 'front',
+    row: 2,
+    layer: 'app',
+    title: 'Pantalla de la tienda',
+    file: 'services/frontend-web/public/index.html',
+    comment: 'Lo que ve el comprador: productos, formulario de tarjeta y buscador de envío.'
+  },
+  {
+    id: 'fe-js',
+    col: 'front',
+    row: 3,
+    layer: 'app',
+    title: 'Acciones de los botones',
+    file: 'services/frontend-web/public/app.js',
+    comment: 'Al tocar "Comprar" o "Consultar envío", envía el pedido a la puerta de entrada.'
   },
   {
     id: 'nginx-conf',
+    col: 'front',
+    row: 4,
+    layer: 'app',
+    title: 'Recepcionista del edificio',
     file: 'gateway/nginx.conf',
-    group: 'infra',
-    x: 700,
-    y: 1080,
-    comment: 'Reverse proxy Nginx: enruta / a frontend-web, /api/store/ a store-php y /api/shipping/ a shipping-django.'
+    comment: 'Recibe todo en el puerto 8088 y reparte cada pedido a la pantalla, la tienda o envíos.'
+  },
+
+  // --- Columna: Centro de control ---
+  {
+    id: 'env',
+    col: 'infra',
+    row: 0,
+    layer: 'infra',
+    title: 'Claves y puertos locales',
+    file: '.env',
+    comment: 'Guarda contraseñas de bases de datos y puertos en un solo lugar (nunca va a GitHub).'
+  },
+  {
+    id: 'compose',
+    col: 'infra',
+    row: 1,
+    layer: 'infra',
+    title: 'Director de orquesta',
+    file: 'docker-compose.yml',
+    comment: 'Enciende todas las cajas en orden, crea redes privadas, discos seguros y chequeos de salud.'
+  },
+
+  // --- Columna: Tienda (PHP) ---
+  {
+    id: 'store-ignore',
+    col: 'php',
+    row: 0,
+    layer: 'infra',
+    title: 'Filtro de la caja tienda',
+    file: 'services/store-php/.dockerignore',
+    comment: 'Evita meter claves locales o carpetas pesadas al armar la caja de la tienda.'
+  },
+  {
+    id: 'store-df',
+    col: 'php',
+    row: 1,
+    layer: 'infra',
+    title: 'Receta de la caja tienda',
+    file: 'services/store-php/Dockerfile',
+    comment: 'Trae PHP 8, instala sus herramientas reutilizando caché y enciende la tienda.'
+  },
+  {
+    id: 'store-composer',
+    col: 'php',
+    row: 2,
+    layer: 'infra',
+    title: 'Lista de librerías PHP',
+    file: 'services/store-php/composer.json',
+    comment: 'Anota qué herramientas necesita la tienda para atender pedidos y hablar por red.'
+  },
+  {
+    id: 'store-index',
+    col: 'php',
+    row: 3,
+    layer: 'app',
+    title: 'Mostrador de la tienda',
+    file: 'services/store-php/public/index.php',
+    comment: 'Muestra los productos disponibles y recibe cada pedido de compra para procesarlo.'
+  },
+  {
+    id: 'store-catalog',
+    col: 'php',
+    row: 4,
+    layer: 'app',
+    title: 'Lista fija de 3 productos',
+    file: 'services/store-php/src/Catalog.php',
+    comment: 'Guarda el nombre y precio de los 3 productos que vende la tienda.'
+  },
+  {
+    id: 'store-config',
+    col: 'php',
+    row: 5,
+    layer: 'app',
+    title: 'Lector de direcciones',
+    file: 'services/store-php/src/Config.php',
+    comment: 'Lee el puerto y dónde encontrar al servicio de pagos sin escribir direcciones fijas.'
+  },
+  {
+    id: 'store-client',
+    col: 'php',
+    row: 6,
+    layer: 'app',
+    title: 'Mensajero hacia pagos',
+    file: 'services/store-php/src/PaymentsClient.php',
+    comment: 'Envía el monto y la tarjeta al área de pagos y avisa si fue aprobada o falló.'
+  },
+
+  // --- Columna: Pagos (Java + Base) ---
+  {
+    id: 'pay-ignore',
+    col: 'java',
+    row: 0,
+    layer: 'infra',
+    title: 'Filtro de la caja pagos',
+    file: 'services/payments-java/.dockerignore',
+    comment: 'Excluye compilaciones locales y claves antes de construir la caja de pagos.'
+  },
+  {
+    id: 'pay-df',
+    col: 'java',
+    row: 1,
+    layer: 'infra',
+    title: 'Receta en 2 pasos (liviana)',
+    file: 'services/payments-java/Dockerfile',
+    comment: 'Compila el programa en una caja grande y copia solo el ejecutable a una caja chica.'
+  },
+  {
+    id: 'pay-pom',
+    col: 'java',
+    row: 2,
+    layer: 'infra',
+    title: 'Lista de librerías Java',
+    file: 'services/payments-java/pom.xml',
+    comment: 'Declara las piezas de Java y PostgreSQL para compilar el programa de pagos.'
+  },
+  {
+    id: 'pay-ctrl',
+    col: 'java',
+    row: 3,
+    layer: 'app',
+    title: 'Ventanilla de cobros',
+    file: 'PaymentController.java',
+    comment: 'Recibe las solicitudes de pago que manda la tienda y permite consultar pagos guardados.'
+  },
+  {
+    id: 'pay-svc',
+    col: 'java',
+    row: 4,
+    layer: 'app',
+    title: 'Cerebro de pagos',
+    file: 'PaymentService.java',
+    comment: 'Revisa si la tarjeta es válida (0000 rechaza), guarda el pago y avisa a envíos y correos.'
+  },
+  {
+    id: 'pay-props',
+    col: 'java',
+    row: 5,
+    layer: 'app',
+    title: 'Ajustes de conexión',
+    file: 'application.properties',
+    comment: 'Toma del entorno la clave de su base de datos y las direcciones de envíos y correos.'
+  },
+  {
+    id: 'pay-repo',
+    col: 'java',
+    row: 6,
+    layer: 'app',
+    title: 'Archivador de pagos',
+    file: 'Payment.java + Repository',
+    comment: 'Traduce cada pago aprobado o rechazado para guardarlo prolijo en la base de datos.'
+  },
+  {
+    id: 'pay-db',
+    col: 'java',
+    row: 7,
+    layer: 'app',
+    title: 'Base privada de pagos',
+    file: 'payments-db (PostgreSQL)',
+    comment: 'Guarda todos los pagos en un disco persistente que sobrevive si apagás las cajas.'
+  },
+
+  // --- Columna: Envíos (Django + Base) ---
+  {
+    id: 'ship-ignore',
+    col: 'django',
+    row: 0,
+    layer: 'infra',
+    title: 'Filtro de la caja envíos',
+    file: 'services/shipping-django/.dockerignore',
+    comment: 'Deja afuera archivos temporales de Python y claves al construir la caja.'
+  },
+  {
+    id: 'ship-df',
+    col: 'django',
+    row: 1,
+    layer: 'infra',
+    title: 'Receta de la caja envíos',
+    file: 'services/shipping-django/Dockerfile',
+    comment: 'Instala Python y Django, crea las tablas al arrancar y enciende el servicio.'
+  },
+  {
+    id: 'ship-req',
+    col: 'django',
+    row: 2,
+    layer: 'infra',
+    title: 'Lista de librerías Python',
+    file: 'services/shipping-django/requirements.txt',
+    comment: 'Enumera Django, el conector de PostgreSQL y el servidor web de Python.'
+  },
+  {
+    id: 'ship-views',
+    col: 'django',
+    row: 3,
+    layer: 'app',
+    title: 'Despacho y seguimiento',
+    file: 'shipments/views.py',
+    comment: 'Recibe pagos aprobados para crear el código TRK-... y responde consultas de estado.'
+  },
+  {
+    id: 'ship-models',
+    col: 'django',
+    row: 4,
+    layer: 'app',
+    title: 'Ficha del envío',
+    file: 'shipments/models.py',
+    comment: 'Define los datos de cada paquete (código de seguimiento y estado EN CAMINO).'
+  },
+  {
+    id: 'ship-settings',
+    col: 'django',
+    row: 5,
+    layer: 'app',
+    title: 'Ajustes de envíos',
+    file: 'config/settings.py',
+    comment: 'Conecta Django con su propia base de datos leyendo las credenciales del entorno.'
+  },
+  {
+    id: 'ship-db',
+    col: 'django',
+    row: 6,
+    layer: 'app',
+    title: 'Base privada de envíos',
+    file: 'shipping-db (PostgreSQL)',
+    comment: 'Base aislada solo para paquetes; ningún otro servicio puede entrar ni verla.'
+  },
+
+  // --- Columna: Correos (Node + Mailpit) ---
+  {
+    id: 'notif-ignore',
+    col: 'node',
+    row: 0,
+    layer: 'infra',
+    title: 'Filtro de la caja correos',
+    file: 'services/notifications-node/.dockerignore',
+    comment: 'Evita copiar carpetas locales pesadas o claves al armar la caja de correos.'
+  },
+  {
+    id: 'notif-df',
+    col: 'node',
+    row: 1,
+    layer: 'infra',
+    title: 'Receta de la caja correos',
+    file: 'services/notifications-node/Dockerfile',
+    comment: 'Usa una caja liviana de Node, instala librerías y arranca el servidor de avisos.'
+  },
+  {
+    id: 'notif-pkg',
+    col: 'node',
+    row: 2,
+    layer: 'infra',
+    title: 'Lista de librerías Node',
+    file: 'services/notifications-node/package.json',
+    comment: 'Declara las herramientas para recibir avisos y despachar correos electrónicos.'
+  },
+  {
+    id: 'notif-index',
+    col: 'node',
+    row: 3,
+    layer: 'app',
+    title: 'Recepción de avisos',
+    file: 'src/index.js',
+    comment: 'Recibe el aviso de compra aprobada y verifica que haya un email de destino.'
+  },
+  {
+    id: 'notif-mailer',
+    col: 'node',
+    row: 4,
+    layer: 'app',
+    title: 'Redactor del correo',
+    file: 'src/mailer.js',
+    comment: 'Arma el recibo bonito con el producto, monto y código de seguimiento y lo envía.'
+  },
+  {
+    id: 'mailpit',
+    col: 'node',
+    row: 5,
+    layer: 'app',
+    title: 'Buzón local de pruebas',
+    file: 'mailpit (puerto 8025)',
+    comment: 'Atrapa los correos en local para que los veas en el navegador sin usar Gmail real.'
   }
 ];

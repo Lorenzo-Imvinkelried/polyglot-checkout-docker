@@ -3,35 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa Paso a Paso — Laboratorio Docker</title>
+  <title>Mapa en Lenguaje Natural — Circuito de Compra</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="toolbar">
     <div class="toolbar-top">
       <div>
-        <h1 class="title">Mapa de Archivos Paso a Paso</h1>
-        <p class="subtitle">Recorré cada paso del laboratorio para ver qué archivos se crearon, cuáles se editaron y cómo se conectan.</p>
+        <h1 class="title">Mapa de Conexiones en Lenguaje Natural</h1>
+        <p class="subtitle">Bloques fijos en columnas y flechas por pasillos libres (ninguna flecha queda escondida detrás de una caja).</p>
       </div>
 
       <div class="controls-group">
+        <div class="segmented" role="group" aria-label="Nivel de detalle">
+          <button id="mode-app" type="button" class="active">Flujo de compra</button>
+          <button id="mode-all" type="button">Todo (App + Docker)</button>
+        </div>
+        <span class="divider"></span>
         <button id="step-prev" type="button" title="Paso anterior (←)">← Anterior</button>
         <button id="step-next" type="button" title="Paso siguiente (→)">Siguiente →</button>
         <span class="divider"></span>
         <button id="zoom-out" type="button" title="Alejar">-</button>
-        <button id="zoom-fit" type="button" title="Encuadrar nodos visibles">Ajustar vista</button>
+        <button id="zoom-fit" type="button" title="Encuadrar todo">Ajustar vista</button>
         <button id="zoom-in" type="button" title="Acercar">+</button>
-        <button id="reset-layout" type="button" title="Restaurar posiciones">Reset</button>
       </div>
     </div>
 
     <div class="step-pills" id="step-pills"></div>
-
     <div class="step-banner" id="step-banner"></div>
   </header>
 
   <div id="viewport">
     <div id="world">
+      <div id="columns-layer"></div>
+      <div id="nodes-layer"></div>
       <svg id="edges-layer">
         <defs>
           <marker id="arrow-default" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -48,33 +53,31 @@
           </marker>
         </defs>
       </svg>
-      <div id="nodes-layer"></div>
     </div>
   </div>
+
+  <aside id="inspector" class="inspector hidden" aria-live="polite"></aside>
 
   <footer class="legend">
     <span class="legend-item"><span class="swatch swatch-created"></span>Creado en este paso</span>
     <span class="legend-item"><span class="swatch swatch-edited"></span>Editado en este paso</span>
-    <span class="legend-item"><span class="swatch swatch-existing"></span>Existente de pasos previos</span>
+    <span class="legend-item"><span class="swatch swatch-existing"></span>Existente</span>
     <span class="divider"></span>
-    <span class="legend-item"><span class="dot" style="background: var(--docs)"></span>Docs / Git</span>
-    <span class="legend-item"><span class="dot" style="background: var(--infra)"></span>Infra / Docker</span>
-    <span class="legend-item"><span class="dot" style="background: var(--php)"></span>store-php</span>
-    <span class="legend-item"><span class="dot" style="background: var(--java)"></span>payments-java + DB</span>
-    <span class="legend-item"><span class="dot" style="background: var(--django)"></span>shipping-django</span>
-    <span class="legend-item"><span class="dot" style="background: var(--node)"></span>notifications-node</span>
-    <span class="legend-item"><span class="dot" style="background: var(--front)"></span>frontend-web</span>
+    <span class="legend-item"><span class="line-sample in"></span>Quién lo llama</span>
+    <span class="legend-item"><span class="line-sample out"></span>A quién llama</span>
   </footer>
 
   <div class="hint-box">
-    <strong>Controles:</strong> flechas <code>←</code>/<code>→</code> cambian de paso · clic en nodo resalta flechas (<span style="color:#86efac">entrantes</span> / <span style="color:#93c5fd">salientes</span>) · arrastrá nodos o fondo.
+    <strong>Tip:</strong> pasá el mouse o hacé clic en cualquier bloque para ver sus conexiones en español. Flechas <code>←</code>/<code>→</code> cambian de paso.
   </div>
 
-  <!-- Scripts ordenados por responsabilidad (compatibles con file:// sin servidor) -->
+  <!-- Módulos separados por responsabilidad (funciona directo con file:// sin servidor) -->
+  <script src="data/columns.js"></script>
   <script src="data/nodes.js"></script>
   <script src="data/edges.js"></script>
   <script src="data/steps.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/layout.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/interactions.js"></script>
   <script src="js/main.js"></script>

@@ -2,14 +2,18 @@ window.MapaArq = window.MapaArq || {};
 
 (function (ns) {
   const world = document.getElementById('world');
+  const columnsLayer = document.getElementById('columns-layer');
   const nodesLayer = document.getElementById('nodes-layer');
   const edgesLayer = document.getElementById('edges-layer');
   const stepPillsEl = document.getElementById('step-pills');
   const stepBannerEl = document.getElementById('step-banner');
+  const inspectorEl = document.getElementById('inspector');
   const prevBtn = document.getElementById('step-prev');
   const nextBtn = document.getElementById('step-next');
+  const modeAppBtn = document.getElementById('mode-app');
+  const modeAllBtn = document.getElementById('mode-all');
 
-  const nodeElements = new Map();
+  let currentLayout = null;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -25,34 +29,18 @@ window.MapaArq = window.MapaArq || {};
     world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
   }
 
-  function getNodeRect(node) {
-    const el = nodeElements.get(node.id);
-    const w = el ? el.offsetWidth : 246;
-    const h = el ? el.offsetHeight : 112;
-    return { x: node.x, y: node.y, w, h, cx: node.x + w / 2, cy: node.y + h / 2 };
+  function activeFocusId() {
+    return ns.state.selectedId || ns.state.hoveredId;
   }
 
-  function rectAnchor(rect, targetX, targetY) {
-    const dx = targetX - rect.cx;
-    const dy = targetY - rect.cy;
-    if (dx === 0 && dy === 0) return { x: rect.cx, y: rect.cy };
-
-    const halfW = rect.w / 2 + 4;
-    const halfH = rect.h / 2 + 4;
-    const scale = Math.max(Math.abs(dx) / halfW, Math.abs(dy) / halfH);
-
-    return {
-      x: rect.cx + dx / scale,
-      y: rect.cy + dy / scale
-    };
-  }
-
-  function renderStepBar() {
-    const { currentStep } = ns.state;
+  function renderStepBar(visibleNodes) {
+    const { currentStep, viewMode } = ns.state;
     const stepDef = ns.getStepDef(currentStep);
-    const visibleCount = ns.getVisibleNodes().length;
     const createdCount = stepDef.created.length;
     const editedCount = Object.keys(stepDef.edited || {}).length;
+
+    modeAppBtn.classList.toggle('active', viewMode === 'app');
+    modeAllBtn.classList.toggle('active', viewMode === 'all');
 
     stepPillsEl.innerHTML = '';
     ns.STEPS.forEach((s) => {
@@ -73,131 +61,135 @@ window.MapaArq = window.MapaArq || {};
         <span class="step-banner-desc"> — ${escapeHtml(stepDef.description)}</span>
       </div>
       <div class="step-counts">
-        <span class="count-pill count-created">+${createdCount} creados</span>
+        <span class="count-pill count-created">+${createdCount} nuevos</span>
         <span class="count-pill count-edited">~${editedCount} editados</span>
-        <span class="count-pill count-total">${visibleCount} archivos visibles</span>
+        <span class="count-pill count-total">${visibleNodes.length} bloques en pantalla</span>
       </div>
     `;
   }
 
-  function renderNodes() {
-    nodesLayer.innerHTML = '';
-    nodeElements.clear();
+  function renderColumns(columnBoxes) {
+    columnsLayer.innerHTML = '';
+    columnBoxes.forEach((box) => {
+      const el = document.createElement('div');
+      el.className = 'column-block';
+      el.style.left = `${box.x}px`;
+      el.style.top = `${box.y}px`;
+      el.style.width = `${box.w}px`;
+      el.style.height = `${box.h}px`;
+      el.style.setProperty('--col-color', box.def.color);
 
-    const { currentStep, selectedId } = ns.state;
-    const visibleNodes = ns.getVisibleNodes();
-    const visibleIds = new Set(visibleNodes.map((n) => n.id));
+      el.innerHTML = `
+        <div class="column-header">
+          <div class="column-title">${escapeHtml(box.def.title)}</div>
+          <div class="column-subtitle">${escapeHtml(box.def.subtitle)}</div>
+        </div>
+      `;
+      columnsLayer.appendChild(el);
+    });
+  }
+
+  function renderNodes(nodeRects, visibleEdges) {
+    nodesLayer.innerHTML = '';
+    const focusId = activeFocusId();
 
     const connected = new Set();
-    if (selectedId) {
-      connected.add(selectedId);
-      ns.EDGES.forEach((e) => {
-        if (e.addedAtStep <= currentStep && visibleIds.has(e.from) && visibleIds.has(e.to)) {
-          if (e.from === selectedId) connected.add(e.to);
-          if (e.to === selectedId) connected.add(e.from);
-        }
+    if (focusId) {
+      connected.add(focusId);
+      visibleEdges.forEach((e) => {
+        if (e.from === focusId) connected.add(e.to);
+        if (e.to === focusId) connected.add(e.from);
       });
     }
 
-    visibleNodes.forEach((node) => {
+    nodeRects.forEach((rect) => {
+      const node = rect.node;
       const { status, changeNote } = ns.getNodeStatusInCurrentStep(node.id);
       const badgeLabel = status === 'created' ? 'Nuevo' : status === 'edited' ? 'Editado' : 'Previo';
 
       const el = document.createElement('div');
       el.className = `node status-${status}` +
-        (selectedId === node.id ? ' selected' : '') +
-        (selectedId && !connected.has(node.id) ? ' dimmed' : '');
+        (ns.state.selectedId === node.id ? ' selected' : '') +
+        (focusId && !connected.has(node.id) ? ' dimmed' : '');
       el.dataset.id = node.id;
-      el.dataset.group = node.group;
-      el.style.left = `${node.x}px`;
-      el.style.top = `${node.y}px`;
+      el.dataset.col = node.col;
+      el.style.left = `${rect.x}px`;
+      el.style.top = `${rect.y}px`;
+      el.style.width = `${rect.w}px`;
+      el.style.height = `${rect.h}px`;
 
       el.innerHTML = `
         <div class="node-meta">
           <span class="node-badge badge-${status}">${badgeLabel}</span>
           <span class="node-origin">Paso ${node.createdAtStep}</span>
         </div>
+        <div class="node-title">${escapeHtml(node.title)}</div>
         <div class="node-file">${escapeHtml(node.file)}</div>
-        <div class="node-comment">${escapeHtml(node.comment)}</div>
-        ${changeNote ? `<div class="node-change-note">${escapeHtml(changeNote)}</div>` : ''}
+        <div class="node-comment">${escapeHtml(changeNote || node.comment)}</div>
       `;
-
-      el.addEventListener('mousedown', (event) => {
-        event.stopPropagation();
-        const rect = world.getBoundingClientRect();
-        const worldX = (event.clientX - rect.left) / ns.state.scale;
-        const worldY = (event.clientY - rect.top) / ns.state.scale;
-
-        ns.state.draggingNode = node;
-        ns.state.dragOffsetX = worldX - node.x;
-        ns.state.dragOffsetY = worldY - node.y;
-        ns.state.dragMoved = false;
-      });
 
       el.addEventListener('click', (event) => {
         event.stopPropagation();
-        if (ns.state.dragMoved) return;
         ns.state.selectedId = ns.state.selectedId === node.id ? null : node.id;
         renderAll();
       });
 
+      el.addEventListener('mouseenter', () => {
+        if (!ns.state.selectedId && ns.state.hoveredId !== node.id) {
+          ns.state.hoveredId = node.id;
+          renderFocusOnly();
+        }
+      });
+
+      el.addEventListener('mouseleave', () => {
+        if (!ns.state.selectedId && ns.state.hoveredId === node.id) {
+          ns.state.hoveredId = null;
+          renderFocusOnly();
+        }
+      });
+
       nodesLayer.appendChild(el);
-      nodeElements.set(node.id, el);
     });
   }
 
-  function renderEdges() {
+  function renderEdges(routedEdges) {
     const defs = edgesLayer.querySelector('defs').outerHTML;
     edgesLayer.innerHTML = defs;
 
-    const { currentStep, selectedId } = ns.state;
-    const visibleNodes = ns.getVisibleNodes();
-    const visibleIds = new Set(visibleNodes.map((n) => n.id));
-    const nodeById = new Map(visibleNodes.map((n) => [n.id, n]));
+    const { currentStep } = ns.state;
+    const focusId = activeFocusId();
     const svgNs = 'http://www.w3.org/2000/svg';
 
-    ns.EDGES.forEach((edge) => {
-      if (edge.addedAtStep > currentStep) return;
-      if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return;
+    // Dibujar primero las atenuadas/normales y al final las resaltadas para que siempre queden arriba
+    const sorted = [...routedEdges].sort((a, b) => {
+      const aActive = focusId && (a.edge.from === focusId || a.edge.to === focusId) ? 1 : 0;
+      const bActive = focusId && (b.edge.from === focusId || b.edge.to === focusId) ? 1 : 0;
+      return aActive - bActive;
+    });
 
-      const fromNode = nodeById.get(edge.from);
-      const toNode = nodeById.get(edge.to);
-      if (!fromNode || !toNode) return;
-
-      const r1 = getNodeRect(fromNode);
-      const r2 = getNodeRect(toNode);
-      const p1 = rectAnchor(r1, r2.cx, r2.cy);
-      const p2 = rectAnchor(r2, r1.cx, r1.cy);
-
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
-      const dx = p2.x - p1.x;
-      const dy = p2.y - p1.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const curve = Math.min(26, dist * 0.08);
-      const ctrlX = midX - (dy / dist) * curve;
-      const ctrlY = midY + (dx / dist) * curve;
-
-      const labelX = 0.25 * p1.x + 0.5 * ctrlX + 0.25 * p2.x;
-      const labelY = 0.25 * p1.y + 0.5 * ctrlY + 0.25 * p2.y;
-
-      const isOut = selectedId && edge.from === selectedId;
-      const isIn = selectedId && edge.to === selectedId;
-      const isDimmed = selectedId && !isOut && !isIn;
-      const isNew = !selectedId && edge.addedAtStep === currentStep;
+    sorted.forEach(({ edge, points, labelPos }) => {
+      const isOut = focusId && edge.from === focusId;
+      const isIn = focusId && edge.to === focusId;
+      const isDimmed = Boolean(focusId && !isOut && !isIn);
+      const isNew = !focusId && edge.addedAtStep === currentStep;
 
       const group = document.createElementNS(svgNs, 'g');
-      group.setAttribute('class', `edge-group${isDimmed ? ' dimmed' : ''}`);
+      group.setAttribute(
+        'class',
+        'edge-group' +
+          (isDimmed ? ' dimmed' : '') +
+          (isOut ? ' active-out' : '') +
+          (isIn ? ' active-in' : '')
+      );
 
       const path = document.createElementNS(svgNs, 'path');
-      path.setAttribute('d', `M ${p1.x} ${p1.y} Q ${ctrlX} ${ctrlY} ${p2.x} ${p2.y}`);
+      path.setAttribute('d', ns.buildRoundedOrthogonalPath(points, 10));
       path.setAttribute(
         'class',
         'edge-path' +
           (isNew ? ' edge-new' : '') +
           (isOut ? ' highlight-out' : '') +
-          (isIn ? ' highlight-in' : '') +
-          (isDimmed ? ' dimmed' : '')
+          (isIn ? ' highlight-in' : '')
       );
       path.setAttribute(
         'marker-end',
@@ -211,18 +203,18 @@ window.MapaArq = window.MapaArq || {};
       );
       group.appendChild(path);
 
-      const labelWidth = Math.max(72, edge.label.length * 6.5 + 14);
+      const labelWidth = Math.max(84, edge.label.length * 6.3 + 16);
       const rect = document.createElementNS(svgNs, 'rect');
-      rect.setAttribute('x', labelX - labelWidth / 2);
-      rect.setAttribute('y', labelY - 10);
+      rect.setAttribute('x', labelPos.x - labelWidth / 2);
+      rect.setAttribute('y', labelPos.y - 11);
       rect.setAttribute('width', labelWidth);
-      rect.setAttribute('height', 20);
+      rect.setAttribute('height', 22);
       rect.setAttribute('class', 'edge-label-bg');
       group.appendChild(rect);
 
       const text = document.createElementNS(svgNs, 'text');
-      text.setAttribute('x', labelX);
-      text.setAttribute('y', labelY + 0.5);
+      text.setAttribute('x', labelPos.x);
+      text.setAttribute('y', labelPos.y + 0.5);
       text.setAttribute('class', 'edge-label-text');
       text.textContent = edge.label;
       group.appendChild(text);
@@ -231,15 +223,114 @@ window.MapaArq = window.MapaArq || {};
     });
   }
 
-  function renderAll() {
-    renderStepBar();
-    renderNodes();
-    renderEdges();
+  function renderInspector(visibleNodes, visibleEdges) {
+    const selectedId = ns.state.selectedId;
+    if (!selectedId) {
+      inspectorEl.classList.add('hidden');
+      return;
+    }
+
+    const byId = new Map(visibleNodes.map((n) => [n.id, n]));
+    const node = byId.get(selectedId);
+    if (!node) {
+      inspectorEl.classList.add('hidden');
+      return;
+    }
+
+    const { status, changeNote } = ns.getNodeStatusInCurrentStep(node.id);
+    const incoming = visibleEdges.filter((e) => e.to === selectedId);
+    const outgoing = visibleEdges.filter((e) => e.from === selectedId);
+
+    const renderList = (edges, dir) => {
+      if (edges.length === 0) {
+        return '<li class="inspector-empty">Ninguno en esta vista.</li>';
+      }
+      return edges
+        .map((e) => {
+          const other = byId.get(dir === 'in' ? e.from : e.to);
+          if (!other) return '';
+          return `
+            <li>
+              <button type="button" class="inspector-jump" data-jump="${escapeHtml(other.id)}">
+                <strong>${escapeHtml(other.title)}</strong>
+                <span class="inspector-rel">${escapeHtml(e.label)}</span>
+              </button>
+            </li>
+          `;
+        })
+        .join('');
+    };
+
+    inspectorEl.classList.remove('hidden');
+    inspectorEl.innerHTML = `
+      <div class="inspector-header">
+        <div>
+          <div class="inspector-title">${escapeHtml(node.title)}</div>
+          <div class="inspector-file">${escapeHtml(node.file)}</div>
+        </div>
+        <button type="button" class="inspector-close" id="inspector-close" title="Cerrar">✕</button>
+      </div>
+      <p class="inspector-desc">${escapeHtml(node.comment)}</p>
+      ${status === 'edited' && changeNote ? `<div class="inspector-edit">${escapeHtml(changeNote)}</div>` : ''}
+      <div class="inspector-section">
+        <div class="inspector-section-title in">Quién lo llama o usa (${incoming.length})</div>
+        <ul class="inspector-list">${renderList(incoming, 'in')}</ul>
+      </div>
+      <div class="inspector-section">
+        <div class="inspector-section-title out">A quién llama o conecta (${outgoing.length})</div>
+        <ul class="inspector-list">${renderList(outgoing, 'out')}</ul>
+      </div>
+    `;
+
+    const closeBtn = document.getElementById('inspector-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        ns.state.selectedId = null;
+        renderAll();
+      });
+    }
+
+    inspectorEl.querySelectorAll('[data-jump]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        ns.state.selectedId = btn.dataset.jump;
+        renderAll();
+      });
+    });
   }
 
-  ns.nodeElements = nodeElements;
+  function renderFocusOnly() {
+    if (!currentLayout) return;
+    const visibleEdges = ns.getVisibleEdges();
+    renderNodes(currentLayout.nodeRects, visibleEdges);
+    renderEdges(currentLayout.routedEdges);
+  }
+
+  function renderAll() {
+    const visibleNodes = ns.getVisibleNodes();
+    const visibleEdges = ns.getVisibleEdges();
+    currentLayout = ns.computeLayout(visibleNodes, visibleEdges);
+
+    const worldW = Math.max(1200, currentLayout.bounds.maxX + 120);
+    const worldH = Math.max(900, currentLayout.bounds.maxY + 120);
+    world.style.width = `${worldW}px`;
+    world.style.height = `${worldH}px`;
+    edgesLayer.setAttribute('width', String(worldW));
+    edgesLayer.setAttribute('height', String(worldH));
+
+    renderStepBar(visibleNodes);
+    renderColumns(currentLayout.columnBoxes);
+    renderNodes(currentLayout.nodeRects, visibleEdges);
+    renderEdges(currentLayout.routedEdges);
+    renderInspector(visibleNodes, visibleEdges);
+  }
+
+  function getLayoutBounds() {
+    return currentLayout ? currentLayout.bounds : null;
+  }
+
   ns.applyTransform = applyTransform;
-  ns.getNodeRect = getNodeRect;
-  ns.renderEdges = renderEdges;
   ns.renderAll = renderAll;
+  ns.getLayoutBounds = getLayoutBounds;
 })(window.MapaArq);

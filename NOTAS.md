@@ -160,7 +160,10 @@
   - Etapa 2 (`FROM eclipse-temurin:21-jre-alpine`): imagen final limpia que copia únicamente `app.jar` con `COPY --from=builder`, descartando Maven, JDK, caché `.m2` y código fuente (reduciendo `1.06GB` a una fracción).
   - Al cambiar a JRE Alpine, el healthcheck pasa de `curl` a `wget -q --spider http://127.0.0.1:${PAYMENTS_PORT}/health`.
 - **`exec` en `store-php`:** `exec php -S ...` convierte a PHP en PID 1 para responder a `SIGTERM` limpiamente (evita `Exited 137`).
-- **Pesos base medidos ANTES de optimizar:** `payments-java: 1.06GB` (`358MB` contenido), `store-php: 755MB`, `shipping-django: 260MB`, `notifications-node: 213MB`, `frontend-web: 73.6MB`.
+- **Comparativa medida en vivo (antes vs después de optimizar):**
+  - `payments-java`: **`1.06 GB` (`358 MB` contenido) → `385 MB` (`119 MB` contenido)** — **−64% en disco (~675 MB ahorrados) y −67% en contenido**, eliminando Maven, JDK, caché `.m2` y código fuente de la imagen final.
+  - Resto de imágenes con caché de capas y `.dockerignore` activos: `store-php: 755MB`, `shipping-django: 260MB`, `notifications-node: 213MB`, `frontend-web: 73.6MB`.
+  - **Estado final verificado:** los **9 contenedores** corriendo en `healthy`, con únicamente `gateway` (`:8088`) y `mailpit` (`:8025`) publicados al host.
 
 ### Comandos útiles
 - **`docker compose up --build -d`**: reconstruye y levanta los **9 contenedores** completos (solo `gateway:8088` y `mailpit:8025` expuestos al host).

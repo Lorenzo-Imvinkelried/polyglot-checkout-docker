@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Circuito de Compra Online — Laboratorio Políglota</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <p class="eyebrow">Laboratorio Docker · Microservicios Políglotas</p>
+        <h1>Circuito de Compra Online</h1>
+      </div>
+      <span class="pill">PHP · Java · Django · Node · Nginx</span>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="panel">
+      <div class="panel-header">
+        <h2>1. Catálogo de productos</h2>
+        <button id="reload-products" type="button" class="btn-secondary">Recargar</button>
+      </div>
+      <p class="hint">Obtenido desde <code>GET /api/store/products</code> (<code>store-php</code>).</p>
+      <div id="products-status" class="status-message" aria-live="polite"></div>
+      <div id="products-list" class="products-grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Realizar compra</h2>
+      <p class="hint">Dispara <code>POST /api/store/checkout</code> y recorre Store → Payments → Shipping + Notifications.</p>
+
+      <form id="checkout-form" class="form">
+        <div class="field">
+          <label for="selected-product">Producto seleccionado</label>
+          <input id="selected-product" type="text" readonly placeholder="Seleccioná un producto del catálogo" />
+          <input id="product-id" name="product_id" type="hidden" required />
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="quantity">Cantidad</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="99" value="1" required />
+          </div>
+          <div class="field">
+            <label for="customer-email">Email del cliente</label>
+            <input id="customer-email" name="customer_email" type="email" value="cliente@ejemplo.com" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="card-number">Número de tarjeta mock (16 dígitos)</label>
+          <input id="card-number" name="card_number" type="text" value="4532015112830366" required />
+          <div class="card-presets">
+            <button type="button" class="btn-link" data-card="4532015112830366">Usar tarjeta válida</button>
+            <button type="button" class="btn-link" data-card="4532015112830000">Simular rechazo (0000)</button>
+          </div>
+        </div>
+
+        <button id="buy-button" type="submit" class="btn-primary">Comprar ahora</button>
+      </form>
+
+      <div id="checkout-result" class="result-box hidden" aria-live="polite"></div>
+    </section>
+
+    <section class="panel panel-full">
+      <h2>3. Consultar estado de envío</h2>
+      <p class="hint">Consulta directa a <code>GET /api/shipping/shipments/&lt;id_o_tracking&gt;</code> (<code>shipping-django</code>).</p>
+
+      <form id="tracking-form" class="tracking-form">
+        <input
+          id="tracking-input"
+          type="text"
+          placeholder="Ingresá un ID numérico o código (ej. TRK-1A2B3C4D)"
+          required
+        />
+        <button type="submit" class="btn-secondary">Consultar tracking</button>
+      </form>
+
+      <div id="tracking-result" class="result-box hidden" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

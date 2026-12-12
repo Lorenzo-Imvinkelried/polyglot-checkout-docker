@@ -1,0 +1,9 @@
+{
+  "name": "frontend-web",
+  "version": "1.0.0",
+  "description": "Interfaz web estática (HTML + CSS + JS vanilla) para el Circuito de Compra Online",
+  "private": true,
+  "scripts": {
+    "info": "echo \"Sitio estático listo en ./public para servirse desde Nginx en la Etapa 5\""
+  }
+}

@@ -1,87 +1,132 @@
 window.MapaArq = window.MapaArq || {};
 
 /**
- * Renderiza la vista secundaria de 1 sola pantalla a partir de data/infra.js.
+ * Renderiza la vista secundaria en 4 pasos secuenciales con flechas (izquierda → derecha).
  */
 (function (ns) {
   const infraStageEl = document.getElementById('infra-stage');
 
-  function renderInfraView() {
-    const data = ns.INFRA_VIEW;
-    if (!data) {
-      infraStageEl.innerHTML = '';
-      return;
-    }
-
-    const ctrl = data.controlBand;
-    const grp = data.groupsBand;
-    const hi = data.highlightsBand;
-
-    const controlHtml = (ctrl.items || [])
+  function renderFlowStage(stage) {
+    const cards = (stage.cards || [])
       .map(
-        (item) => `
-          <div class="dk-card">
-            <div class="dk-card-title">${ns.escapeHtml(item.title)}</div>
-            <div class="dk-file">${ns.escapeHtml(item.file)}</div>
-            <div class="dk-desc">${ns.escapeHtml(item.desc)}</div>
+        (c, idx) => `
+          <div class="inf-card">
+            <div class="inf-card-title">${ns.escapeHtml(c.title)}</div>
+            <div class="inf-tag">${ns.escapeHtml(c.tag)}</div>
+            <div class="inf-desc">${ns.escapeHtml(c.desc)}</div>
           </div>
+          ${idx < stage.cards.length - 1 ? '<div class="inf-down-arrow">↓ pasa variables</div>' : ''}
         `
       )
       .join('');
+    return `<div class="inf-body">${cards}</div>`;
+  }
 
-    const groupsHtml = (grp.items || [])
-      .map((net) => {
-        const chips = (net.members || [])
-          .map((id) => {
-            const block = ns.getBlock(id);
-            const label = block ? block.title : id;
-            return `<button type="button" class="dk-chip" data-open-block="${ns.escapeHtml(id)}">${ns.escapeHtml(label)}</button>`;
-          })
-          .join('');
-
-        return `
-          <div class="dk-net" style="--net-color: ${net.color || '#475569'}">
-            <div class="dk-net-head">
-              <strong>${ns.escapeHtml(net.name)}</strong>
-              <span>${ns.escapeHtml(net.role)}</span>
+  function renderBuildsStage(stage) {
+    const rows = (stage.items || [])
+      .map(
+        (it) => `
+          <button type="button" class="inf-build-btn" data-open-block="${ns.escapeHtml(it.blockId)}" data-open-tab="infra">
+            <div class="inf-build-top">
+              <strong>${ns.escapeHtml(it.name)}</strong>
+              <span class="inf-metric">${ns.escapeHtml(it.metric)}</span>
             </div>
-            <div class="dk-chips">${chips}</div>
-            ${net.storage ? `<div class="dk-vol">💾 ${ns.escapeHtml(net.storage)}</div>` : ''}
-            <div class="dk-note">${ns.escapeHtml(net.note)}</div>
+            <div class="inf-build-desc">${ns.escapeHtml(it.desc)}</div>
+          </button>
+        `
+      )
+      .join('');
+    return `
+      <div class="inf-body">
+        <p class="inf-intro">${ns.escapeHtml(stage.intro || '')}</p>
+        <div class="inf-build-list">${rows}</div>
+      </div>
+    `;
+  }
+
+  function renderBootStage(stage) {
+    const waitLabel = stage.waitText || 'espera estado listo';
+    const tiers = (stage.tiers || [])
+      .map((tier, idx) => {
+        const chips = (tier.members || [])
+          .map(
+            (m) =>
+              `<button type="button" class="inf-chip" data-open-block="${ns.escapeHtml(m.blockId)}" data-open-tab="infra">${ns.escapeHtml(m.label)}</button>`
+          )
+          .join('');
+        return `
+          <div class="inf-tier">
+            <div class="inf-tier-title">${ns.escapeHtml(tier.label)}</div>
+            <div class="inf-tier-hint">${ns.escapeHtml(tier.hint || '')}</div>
+            <div class="inf-chips">${chips}</div>
+          </div>
+          ${idx < stage.tiers.length - 1 ? `<div class="inf-down-arrow">↓ ${ns.escapeHtml(waitLabel)}</div>` : ''}
+        `;
+      })
+      .join('');
+    return `<div class="inf-body">${tiers}</div>`;
+  }
+
+  function renderAccessStage(stage) {
+    const zones = (stage.zones || [])
+      .map((z) => {
+        let content = '';
+        if (z.items) {
+          content = z.items
+            .map(
+              (it) =>
+                `<button type="button" class="inf-link-btn" data-open-block="${ns.escapeHtml(it.blockId)}" data-open-tab="app">${ns.escapeHtml(it.text)}</button>`
+            )
+            .join('');
+        } else if (z.list) {
+          content = `<ul class="inf-lock-list">${z.list.map((li) => `<li>${ns.escapeHtml(li)}</li>`).join('')}</ul>`;
+        } else {
+          content = `<div class="inf-desc">${ns.escapeHtml(z.desc || '')}</div>`;
+        }
+        return `
+          <div class="inf-zone zone-${ns.escapeHtml(z.tone || 'internal')}">
+            <div class="inf-zone-title">${ns.escapeHtml(z.title)}</div>
+            ${content}
           </div>
         `;
       })
       .join('');
+    return `<div class="inf-body">${zones}</div>`;
+  }
 
-    const highlightsHtml = (hi.items || [])
+  function renderStageBody(stage) {
+    if (stage.kind === 'flow') return renderFlowStage(stage);
+    if (stage.kind === 'builds') return renderBuildsStage(stage);
+    if (stage.kind === 'boot') return renderBootStage(stage);
+    return renderAccessStage(stage);
+  }
+
+  function renderInfraView() {
+    const data = ns.INFRA_VIEW;
+    if (!data || !Array.isArray(data.stages)) {
+      infraStageEl.innerHTML = '';
+      return;
+    }
+
+    const columnsHtml = data.stages
       .map(
-        (opt) => `
-          <button type="button" class="dk-opt" data-open-block="${ns.escapeHtml(opt.blockId)}" data-open-tab="infra">
-            <div class="dk-opt-top">
-              <strong>${ns.escapeHtml(opt.name)}</strong>
-              <span class="dk-size">${ns.escapeHtml(opt.metric)}</span>
+        (stage, idx) => `
+          <section class="inf-col" style="--st-color: ${stage.color || '#475569'}">
+            <div class="inf-col-head">
+              <span class="inf-step-num">${ns.escapeHtml(stage.step)}</span>
+              <h2>${ns.escapeHtml(stage.title)}</h2>
             </div>
-            <div class="dk-opt-tag">${ns.escapeHtml(opt.tag)}</div>
-          </button>
+            ${renderStageBody(stage)}
+            ${stage.note ? `<div class="inf-note">${ns.escapeHtml(stage.note)}</div>` : ''}
+          </section>
+          ${idx < data.stages.length - 1 ? '<div class="inf-step-arrow" aria-hidden="true">→</div>' : ''}
         `
       )
       .join('');
 
     infraStageEl.innerHTML = `
-      <section class="dk-band">
-        <div class="dk-band-label">${ns.escapeHtml(ctrl.title)} <small>${ns.escapeHtml(ctrl.hint || '')}</small></div>
-        <div class="dk-row" style="--cols: ${Math.max(1, (ctrl.items || []).length)}">${controlHtml}</div>
-      </section>
-
-      <section class="dk-band">
-        <div class="dk-band-label">${ns.escapeHtml(grp.title)} <small>${ns.escapeHtml(grp.hint || '')}</small></div>
-        <div class="dk-row stretch" style="--cols: ${Math.max(1, (grp.items || []).length)}">${groupsHtml}</div>
-      </section>
-
-      <section class="dk-band">
-        <div class="dk-band-label">${ns.escapeHtml(hi.title)} <small>${ns.escapeHtml(hi.hint || '')}</small></div>
-        <div class="dk-row" style="--cols: ${Math.max(1, (hi.items || []).length)}">${highlightsHtml}</div>
-      </section>
+      ${data.banner ? `<div class="inf-banner">${ns.escapeHtml(data.banner)}</div>` : ''}
+      <div class="inf-pipeline">${columnsHtml}</div>
     `;
 
     infraStageEl.querySelectorAll('[data-open-block]').forEach((btn) => {

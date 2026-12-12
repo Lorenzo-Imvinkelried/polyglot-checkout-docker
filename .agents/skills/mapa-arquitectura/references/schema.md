@@ -74,10 +74,19 @@ Valores admitidos para `route`:
 
 ## 6. `data/infra.js` → `window.MapaArq.INFRA_VIEW`
 
-Objeto con 3 bandas opcionales de 1 sola pantalla:
-- `controlBand`: `{ title, hint, items: [{ title, file, desc }] }`
-- `groupsBand`: `{ title, hint, items: [{ name, role, color, members: [blockId], storage?, note }] }`
-- `highlightsBand`: `{ title, hint, items: [{ blockId, name, metric, tag }] }`
+Secuencia intuitiva de 3 a 4 pasos de izquierda a derecha conectados con flechas (`→`) en 1 sola pantalla:
+
+```js
+{
+  banner: 'Frase aclaratoria superior (cuándo corre esta fase).',
+  stages: [
+    { step: '1', title: '...', color: '#7c3aed', kind: 'flow',   cards: [{ title, tag, desc }], note },
+    { step: '2', title: '...', color: '#2563eb', kind: 'builds', intro, items: [{ blockId, name, metric, desc }], note },
+    { step: '3', title: '...', color: '#ea580c', kind: 'boot',   waitText, tiers: [{ label, hint, members: [{ blockId, label }] }] },
+    { step: '4', title: '...', color: '#15803d', kind: 'access', zones: [{ tone: 'public'|'internal'|'private', title, items?|desc?|list? }] }
+  ]
+}
+```
 
 ## 7. `data/history.js` → `window.MapaArq.HISTORY[]`
 

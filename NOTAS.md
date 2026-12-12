@@ -145,9 +145,18 @@
 
 ## Etapa 5 — `frontend-web` + Nginx Gateway + Optimización
 
-- **Conceptos clave (reverse proxy, `.dockerignore`, caché de capas, multi-stage build):**
-  -
-- **Comandos útiles:**
-  -
-- **Errores encontrados y cómo los resolví:**
-  -
+### Conceptos clave (reverse proxy, `.dockerignore`, caché de capas, multi-stage build)
+- **Reverse Proxy con Nginx (`gateway/nginx.conf`):** unifica el frontend y todas las APIs bajo un solo origen (`http://localhost:8088`), eliminando problemas de CORS y evitando exponer directamente los 4 microservicios backend hacia el host.
+- **Barra final `/` en `proxy_pass`:** `proxy_pass http://store-php:8001/;` recorta el prefijo `/api/store/` antes de reenviar; omitir esa `/` reenviaría `/api/store/products` intacto causando `404 Not Found`.
+- **Volumen nombrado vs Bind Mount (`:ro`):**
+  - *Volumen nombrado* (`payments-db-data:/var/lib/postgresql/data`): lo administra Docker para persistir datos de bases de datos.
+  - *Bind mount* (`./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro`): enlaza un archivo puntual del host dentro del contenedor; `:ro` (*read-only*) impide que el contenedor lo modifique.
+- **Healthcheck en Alpine Nginx (`127.0.0.1` vs `localhost`):** BusyBox `wget` en Alpine puede resolver `localhost` a IPv6 (`::1`) mientras `listen 80;` escucha en IPv4; usar `http://127.0.0.1/health` evita falsos `unhealthy`.
+- **Dependencias de arranque en Nginx:** Nginx valida los hostnames de `proxy_pass` al iniciar; `depends_on` hacia `frontend-web`, `store-php` y `shipping-django` evita errores `host not found in upstream`.
+
+### Comandos útiles
+- **`docker compose up --build -d`**: levanta los **9 contenedores** completos (solo `gateway:8088` y `mailpit:8025` expuestos al host).
+- **`docker images --filter "reference=polyglot-checkout-docker-*"`**: muestra el peso en disco de todas las imágenes propias del proyecto (ideal para medir antes y después de optimizar Dockerfiles).
+
+### Errores encontrados y cómo los resolví
+- *(A completar si surge alguno durante la Etapa 5)*

@@ -74,5 +74,9 @@ window.MapaArq.EDGES = [
   { from: 'fe-js', to: 'nginx-conf', label: 'fetch /api/*', addedAtStep: 12 },
   { from: 'nginx-conf', to: 'fe-df', label: 'proxy /', addedAtStep: 12 },
   { from: 'nginx-conf', to: 'store-index', label: 'proxy /api/store/', addedAtStep: 12 },
-  { from: 'nginx-conf', to: 'ship-views', label: 'proxy /api/shipping/', addedAtStep: 12 }
+  { from: 'nginx-conf', to: 'ship-views', label: 'proxy /api/shipping/', addedAtStep: 12 },
+
+  // Paso 13 (Etapa 5): frontend-web + gateway en Compose
+  { from: 'compose', to: 'fe-df', label: 'build + checkout-net', addedAtStep: 13 },
+  { from: 'compose', to: 'nginx-conf', label: 'bind mount :ro (:8088)', addedAtStep: 13 }
 ];

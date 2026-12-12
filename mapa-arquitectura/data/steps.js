@@ -124,5 +124,17 @@ window.MapaArq.STEPS = [
     description: 'Se crea la imagen estática Nginx de frontend-web y la configuración de reverse proxy para unificar todo bajo un solo origen sin CORS.',
     created: ['fe-df', 'nginx-conf'],
     edited: {}
+  },
+  {
+    step: 13,
+    shortTitle: 'Paso 13 · Gateway en Compose',
+    title: 'Paso 13 — Etapa 5: Punto único de entrada en docker-compose.yml',
+    description: 'Se suman frontend-web y gateway (bind mount solo lectura de nginx.conf) y se cierran los puertos directos de los 4 backends.',
+    created: [],
+    edited: {
+      env: 'Editado: se agregó GATEWAY_PORT=8088.',
+      compose: 'Editado: se agregaron frontend-web y gateway (:ro) y se quitaron ports: de los 4 backends para centralizar todo el tráfico.',
+      notas: 'Editado: se documentaron reverse proxy Nginx, barra final en proxy_pass, bind mount :ro y cierre de puertos backend.'
+    }
   }
 ];

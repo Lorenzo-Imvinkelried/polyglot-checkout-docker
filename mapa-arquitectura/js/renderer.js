@@ -5,6 +5,8 @@ window.MapaArq = window.MapaArq || {};
   const columnsLayer = document.getElementById('columns-layer');
   const nodesLayer = document.getElementById('nodes-layer');
   const edgesLayer = document.getElementById('edges-layer');
+  const historyDrawerEl = document.getElementById('history-drawer');
+  const historyLegendEl = document.getElementById('history-legend');
   const stepPillsEl = document.getElementById('step-pills');
   const stepBannerEl = document.getElementById('step-banner');
   const inspectorEl = document.getElementById('inspector');
@@ -12,6 +14,7 @@ window.MapaArq = window.MapaArq || {};
   const nextBtn = document.getElementById('step-next');
   const modeAppBtn = document.getElementById('mode-app');
   const modeAllBtn = document.getElementById('mode-all');
+  const historyBtn = document.getElementById('toggle-history');
 
   let currentLayout = null;
 
@@ -33,14 +36,22 @@ window.MapaArq = window.MapaArq || {};
     return ns.state.selectedId || ns.state.hoveredId;
   }
 
-  function renderStepBar(visibleNodes) {
-    const { currentStep, viewMode } = ns.state;
-    const stepDef = ns.getStepDef(currentStep);
-    const createdCount = stepDef.created.length;
-    const editedCount = Object.keys(stepDef.edited || {}).length;
+  function renderToolbar(visibleNodes) {
+    const { currentStep, viewMode, historyMode } = ns.state;
 
     modeAppBtn.classList.toggle('active', viewMode === 'app');
     modeAllBtn.classList.toggle('active', viewMode === 'all');
+    historyBtn.classList.toggle('active', historyMode);
+    historyBtn.setAttribute('aria-pressed', String(historyMode));
+
+    historyDrawerEl.classList.toggle('hidden', !historyMode);
+    historyLegendEl.classList.toggle('hidden', !historyMode);
+
+    if (!historyMode) return;
+
+    const stepDef = ns.getStepDef(currentStep);
+    const createdCount = stepDef.created.length;
+    const editedCount = Object.keys(stepDef.edited || {}).length;
 
     stepPillsEl.innerHTML = '';
     ns.STEPS.forEach((s) => {
@@ -63,7 +74,7 @@ window.MapaArq = window.MapaArq || {};
       <div class="step-counts">
         <span class="count-pill count-created">+${createdCount} nuevos</span>
         <span class="count-pill count-edited">~${editedCount} editados</span>
-        <span class="count-pill count-total">${visibleNodes.length} bloques en pantalla</span>
+        <span class="count-pill count-total">${visibleNodes.length} bloques</span>
       </div>
     `;
   }
@@ -91,6 +102,7 @@ window.MapaArq = window.MapaArq || {};
 
   function renderNodes(nodeRects, visibleEdges) {
     nodesLayer.innerHTML = '';
+    const { historyMode } = ns.state;
     const focusId = activeFocusId();
 
     const connected = new Set();
@@ -112,17 +124,20 @@ window.MapaArq = window.MapaArq || {};
         (ns.state.selectedId === node.id ? ' selected' : '') +
         (focusId && !connected.has(node.id) ? ' dimmed' : '');
       el.dataset.id = node.id;
-      el.dataset.col = node.col;
       el.style.left = `${rect.x}px`;
       el.style.top = `${rect.y}px`;
       el.style.width = `${rect.w}px`;
       el.style.height = `${rect.h}px`;
 
+      const metaRow = historyMode
+        ? `<div class="node-meta">
+             <span class="node-badge badge-${status}">${badgeLabel}</span>
+             <span class="node-origin">Paso ${node.createdAtStep}</span>
+           </div>`
+        : '';
+
       el.innerHTML = `
-        <div class="node-meta">
-          <span class="node-badge badge-${status}">${badgeLabel}</span>
-          <span class="node-origin">Paso ${node.createdAtStep}</span>
-        </div>
+        ${metaRow}
         <div class="node-title">${escapeHtml(node.title)}</div>
         <div class="node-file">${escapeHtml(node.file)}</div>
         <div class="node-comment">${escapeHtml(changeNote || node.comment)}</div>
@@ -156,11 +171,10 @@ window.MapaArq = window.MapaArq || {};
     const defs = edgesLayer.querySelector('defs').outerHTML;
     edgesLayer.innerHTML = defs;
 
-    const { currentStep } = ns.state;
+    const { currentStep, historyMode } = ns.state;
     const focusId = activeFocusId();
     const svgNs = 'http://www.w3.org/2000/svg';
 
-    // Dibujar primero las atenuadas/normales y al final las resaltadas para que siempre queden arriba
     const sorted = [...routedEdges].sort((a, b) => {
       const aActive = focusId && (a.edge.from === focusId || a.edge.to === focusId) ? 1 : 0;
       const bActive = focusId && (b.edge.from === focusId || b.edge.to === focusId) ? 1 : 0;
@@ -171,7 +185,7 @@ window.MapaArq = window.MapaArq || {};
       const isOut = focusId && edge.from === focusId;
       const isIn = focusId && edge.to === focusId;
       const isDimmed = Boolean(focusId && !isOut && !isIn);
-      const isNew = !focusId && edge.addedAtStep === currentStep;
+      const isNew = historyMode && !focusId && edge.addedAtStep === currentStep;
 
       const group = document.createElementNS(svgNs, 'g');
       group.setAttribute(
@@ -319,7 +333,7 @@ window.MapaArq = window.MapaArq || {};
     edgesLayer.setAttribute('width', String(worldW));
     edgesLayer.setAttribute('height', String(worldH));
 
-    renderStepBar(visibleNodes);
+    renderToolbar(visibleNodes);
     renderColumns(currentLayout.columnBoxes);
     renderNodes(currentLayout.nodeRects, visibleEdges);
     renderEdges(currentLayout.routedEdges);

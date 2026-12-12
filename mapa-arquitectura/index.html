@@ -3,34 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa en Lenguaje Natural — Circuito de Compra</title>
+  <title>Circuito de Compra — Mapa de Conexiones</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="toolbar">
     <div class="toolbar-top">
-      <div>
-        <h1 class="title">Mapa de Conexiones en Lenguaje Natural</h1>
-        <p class="subtitle">Bloques fijos en columnas y flechas por pasillos libres (ninguna flecha queda escondida detrás de una caja).</p>
+      <div class="brand">
+        <h1 class="title">Circuito de Compra</h1>
+        <span class="subtitle">Tocá cualquier bloque para ver quién lo llama y a quién llama</span>
       </div>
 
       <div class="controls-group">
-        <div class="segmented" role="group" aria-label="Nivel de detalle">
+        <div class="segmented" role="group" aria-label="Vista">
           <button id="mode-app" type="button" class="active">Flujo de compra</button>
-          <button id="mode-all" type="button">Todo (App + Docker)</button>
+          <button id="mode-all" type="button">Todo (con Docker)</button>
         </div>
+
+        <button id="toggle-history" type="button" class="toggle-btn" aria-pressed="false">
+          Historial paso a paso
+        </button>
+
         <span class="divider"></span>
-        <button id="step-prev" type="button" title="Paso anterior (←)">← Anterior</button>
-        <button id="step-next" type="button" title="Paso siguiente (→)">Siguiente →</button>
-        <span class="divider"></span>
-        <button id="zoom-out" type="button" title="Alejar">-</button>
-        <button id="zoom-fit" type="button" title="Encuadrar todo">Ajustar vista</button>
+
+        <button id="zoom-out" type="button" title="Alejar">−</button>
+        <button id="zoom-fit" type="button" title="Encuadrar vista">Encuadrar</button>
         <button id="zoom-in" type="button" title="Acercar">+</button>
       </div>
     </div>
 
-    <div class="step-pills" id="step-pills"></div>
-    <div class="step-banner" id="step-banner"></div>
+    <div id="history-drawer" class="history-drawer hidden">
+      <div class="history-row">
+        <div class="history-nav">
+          <button id="step-prev" type="button" title="Paso anterior (←)">←</button>
+          <button id="step-next" type="button" title="Paso siguiente (→)">→</button>
+        </div>
+        <div class="step-pills" id="step-pills"></div>
+      </div>
+      <div class="step-banner" id="step-banner"></div>
+    </div>
   </header>
 
   <div id="viewport">
@@ -59,17 +70,14 @@
   <aside id="inspector" class="inspector hidden" aria-live="polite"></aside>
 
   <footer class="legend">
-    <span class="legend-item"><span class="swatch swatch-created"></span>Creado en este paso</span>
-    <span class="legend-item"><span class="swatch swatch-edited"></span>Editado en este paso</span>
-    <span class="legend-item"><span class="swatch swatch-existing"></span>Existente</span>
-    <span class="divider"></span>
     <span class="legend-item"><span class="line-sample in"></span>Quién lo llama</span>
     <span class="legend-item"><span class="line-sample out"></span>A quién llama</span>
+    <span id="history-legend" class="history-legend hidden">
+      <span class="divider"></span>
+      <span class="legend-item"><span class="swatch swatch-created"></span>Nuevo</span>
+      <span class="legend-item"><span class="swatch swatch-edited"></span>Editado</span>
+    </span>
   </footer>
-
-  <div class="hint-box">
-    <strong>Tip:</strong> pasá el mouse o hacé clic en cualquier bloque para ver sus conexiones en español. Flechas <code>←</code>/<code>→</code> cambian de paso.
-  </div>
 
   <!-- Módulos separados por responsabilidad (funciona directo con file:// sin servidor) -->
   <script src="data/columns.js"></script>

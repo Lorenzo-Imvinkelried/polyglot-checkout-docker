@@ -1,0 +1,54 @@
+services:
+  payments-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${PAYMENTS_DB_NAME}
+      POSTGRES_USER: ${PAYMENTS_DB_USER}
+      POSTGRES_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+    volumes:
+      - payments-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PAYMENTS_DB_USER} -d ${PAYMENTS_DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  payments-java:
+    build: ./services/payments-java
+    ports:
+      - "${PAYMENTS_PORT}:${PAYMENTS_PORT}"
+    environment:
+      PORT: ${PAYMENTS_PORT}
+      DB_HOST: payments-db
+      DB_PORT: 5432
+      DB_NAME: ${PAYMENTS_DB_NAME}
+      DB_USER: ${PAYMENTS_DB_USER}
+      DB_PASSWORD: ${PAYMENTS_DB_PASSWORD}
+    depends_on:
+      payments-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:${PAYMENTS_PORT}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+
+  store-php:
+    build: ./services/store-php
+    ports:
+      - "${STORE_PORT}:${STORE_PORT}"
+    environment:
+      PORT: ${STORE_PORT}
+      PAYMENTS_SERVICE_URL: http://payments-java:${PAYMENTS_PORT}
+    depends_on:
+      payments-java:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:${STORE_PORT}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  payments-db-data:

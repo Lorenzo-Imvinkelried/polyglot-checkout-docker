@@ -81,7 +81,9 @@
 - **`docker compose up --build -d`**: construye las imágenes definidas con `build:` y levanta todos los servicios en segundo plano respetando el orden de `healthcheck`.
 - **`docker compose ps`**: muestra estado (`Up (healthy)` / `starting` / `unhealthy`) y puertos mapeados de los servicios del Compose.
 - **`docker compose logs -f payments-java`**: sigue en tiempo real los logs de un servicio específico (`Ctrl + C` sale sin detener el contenedor).
-- **`docker compose down`**: detiene y elimina contenedores y red del proyecto, pero **conserva los volúmenes nombrados** (los datos de PostgreSQL siguen intactos). *(Ojo: `docker compose down -v` sí borra los volúmenes).*
+- **`docker compose down`**: detiene y elimina contenedores y red del proyecto, pero **conserva los volúmenes nombrados** (los datos de PostgreSQL siguen intactos). *(Ojo: `docker compose down -v` sí borra los volúmenes y vacía la base).*
+- **`docker volume ls`**: lista los volúmenes administrados por Docker (permite confirmar que `polyglot-checkout-docker_payments-db-data` sigue existiendo aunque no haya contenedores corriendo).
+- **`docker compose up -d`** *(sin `--build`)*: recrea y levanta contenedores reutilizando las imágenes ya construidas (mucho más rápido cuando no cambiaste código ni Dockerfiles).
 
 ### Errores encontrados y cómo los resolví
 1. **`.env` creado inicialmente dentro de `services/payments-java/.env`:**

@@ -1,20 +1,28 @@
 window.MapaArq = window.MapaArq || {};
 
 (function (ns) {
-  const servicesById = new Map(ns.SERVICES.map((s) => [s.id, s]));
+  const blocksById = new Map((ns.BLOCKS || []).map((b) => [b.id, b]));
 
   const state = {
-    view: 'live',          // 'live' (Cómo funciona) | 'docker' (Cómo lo arma Docker)
-    selectedId: null,      // ID del bloque abierto en el panel lateral
-    drawerTab: 'app',      // 'app' (Cómo trabaja adentro) | 'docker' (Receta Docker)
+    view: 'live',          // 'live' | 'infra'
+    selectedId: null,
+    drawerTab: 'app',      // 'app' | 'infra'
     hoveredId: null,
-    tourIndex: -1,         // -1 = inactivo | 0..TOUR.length-1 = paso activo
+    tourIndex: -1,
     tourPlaying: false,
     historyOpen: false
   };
 
-  function getService(id) {
-    return servicesById.get(id) || null;
+  function getBlock(id) {
+    return blocksById.get(id) || null;
+  }
+
+  function getBlockFiles(id) {
+    const entry = (ns.BLOCK_FILES && ns.BLOCK_FILES[id]) || {};
+    return {
+      app: Array.isArray(entry.app) ? entry.app : [],
+      infra: Array.isArray(entry.infra) ? entry.infra : []
+    };
   }
 
   function escapeHtml(value) {
@@ -27,6 +35,7 @@ window.MapaArq = window.MapaArq || {};
   }
 
   ns.state = state;
-  ns.getService = getService;
+  ns.getBlock = getBlock;
+  ns.getBlockFiles = getBlockFiles;
   ns.escapeHtml = escapeHtml;
 })(window.MapaArq);

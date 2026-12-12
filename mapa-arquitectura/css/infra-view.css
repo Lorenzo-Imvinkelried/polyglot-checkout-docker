@@ -1,0 +1,119 @@
+.infra-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 14px;
+}
+
+.dk-band {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.dk-band-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.dk-band-label small {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.dk-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dk-row.stretch {
+  flex: 1;
+  min-height: 0;
+}
+
+.dk-card,
+.dk-net,
+.dk-opt {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.dk-card-title { font-size: 0.88rem; font-weight: 800; }
+
+.dk-file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  color: #475569;
+  background: #f1f5f9;
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  margin: 4px 0 6px;
+}
+
+.dk-desc,
+.dk-note {
+  font-size: 0.77rem;
+  color: var(--muted);
+  line-height: 1.38;
+}
+
+.dk-net {
+  border-top: 4px solid var(--net-color, #475569);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dk-net-head { display: flex; flex-direction: column; gap: 2px; }
+.dk-net-head strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  color: var(--net-color);
+}
+.dk-net-head span { font-size: 0.75rem; color: var(--muted); }
+
+.dk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-chip { font-size: 0.74rem; padding: 4px 8px; background: #f8fafc; }
+.dk-chip:hover { background: #eff6ff; border-color: #93c5fd; }
+
+.dk-vol {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+
+.dk-opt { display: flex; flex-direction: column; gap: 4px; }
+.dk-opt:hover { border-color: var(--blue); background: #f8fafc; }
+
+.dk-opt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.dk-size {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #166534;
+  background: #dcfce7;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.dk-opt-tag { font-size: 0.73rem; color: var(--muted); }

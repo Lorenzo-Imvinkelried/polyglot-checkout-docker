@@ -2,26 +2,48 @@ window.MapaArq = window.MapaArq || {};
 
 (function (ns) {
   const liveStageEl = document.getElementById('live-stage');
-  const dockerStageEl = document.getElementById('docker-stage');
+  const infraStageEl = document.getElementById('infra-stage');
   const liveBtn = document.getElementById('view-live');
-  const dockerBtn = document.getElementById('view-docker');
+  const infraBtn = document.getElementById('view-infra');
+  const viewSwitchEl = document.getElementById('view-switch');
   const tourBtn = document.getElementById('toggle-tour');
   const historyBtn = document.getElementById('toggle-history');
   const historyCloseBtn = document.getElementById('history-close');
   const historyModalEl = document.getElementById('history-modal');
   const diagramCanvasEl = document.getElementById('diagram-canvas');
 
+  function applyMeta() {
+    const m = ns.META || {};
+    document.title = m.pageTitle || m.projectTitle || 'Mapa de Arquitectura';
+    document.getElementById('brand-title').textContent = m.projectTitle || 'Arquitectura';
+    document.getElementById('brand-subtitle').textContent = m.subtitle || '';
+    liveBtn.textContent = m.liveViewLabel || 'Cómo funciona';
+    infraBtn.textContent = m.infraViewLabel || 'Infraestructura';
+    tourBtn.textContent = m.tourButtonLabel || '▶ Recorrido';
+    historyBtn.textContent = m.historyButtonLabel || 'Historial';
+    document.getElementById('history-title').textContent = m.historyModalTitle || 'Historial';
+    document.getElementById('history-subtitle').textContent = m.historyModalSubtitle || '';
+
+    const hasInfra = m.enableInfraView !== false && Boolean(ns.INFRA_VIEW);
+    const hasTour = m.enableTour !== false && Array.isArray(ns.TOUR) && ns.TOUR.length > 0;
+    const hasHistory = m.enableHistory !== false && Array.isArray(ns.HISTORY) && ns.HISTORY.length > 0;
+
+    viewSwitchEl.classList.toggle('hidden', !hasInfra);
+    tourBtn.classList.toggle('hidden', !hasTour);
+    historyBtn.classList.toggle('hidden', !hasHistory);
+  }
+
   function renderApp() {
     const isLive = ns.state.view === 'live';
     liveBtn.classList.toggle('active', isLive);
-    dockerBtn.classList.toggle('active', !isLive);
+    infraBtn.classList.toggle('active', !isLive);
     liveStageEl.classList.toggle('hidden', !isLive);
-    dockerStageEl.classList.toggle('hidden', isLive);
+    infraStageEl.classList.toggle('hidden', isLive);
 
     if (isLive) {
       ns.renderLiveDiagram();
     } else {
-      ns.renderDockerView();
+      ns.renderInfraView();
     }
 
     ns.renderDrawer();
@@ -34,9 +56,9 @@ window.MapaArq = window.MapaArq || {};
     renderApp();
   });
 
-  dockerBtn.addEventListener('click', () => {
+  infraBtn.addEventListener('click', () => {
     if (ns.state.tourIndex >= 0) ns.stopTour();
-    ns.state.view = 'docker';
+    ns.state.view = 'infra';
     renderApp();
   });
 
@@ -84,12 +106,9 @@ window.MapaArq = window.MapaArq || {};
     }
   });
 
-  // Recalcula flechas al redimensionar pantalla o al abrir/cerrar el panel lateral
   if (typeof ResizeObserver !== 'undefined') {
     const observer = new ResizeObserver(() => {
-      if (ns.state.view === 'live') {
-        requestAnimationFrame(ns.renderArrows);
-      }
+      if (ns.state.view === 'live') requestAnimationFrame(ns.renderArrows);
     });
     observer.observe(diagramCanvasEl);
   }
@@ -98,5 +117,6 @@ window.MapaArq = window.MapaArq || {};
   });
 
   ns.renderApp = renderApp;
+  applyMeta();
   renderApp();
 })(window.MapaArq);

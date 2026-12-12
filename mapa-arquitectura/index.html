@@ -3,30 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Circuito de Compra — Vista de un Vistazo</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>Mapa de Arquitectura</title>
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/diagram.css" />
+  <link rel="stylesheet" href="css/infra-view.css" />
+  <link rel="stylesheet" href="css/overlays.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <h1>Circuito de Compra</h1>
-      <span>Tocá cualquier bloque para ver sus archivos internos</span>
+      <h1 id="brand-title">Arquitectura</h1>
+      <span id="brand-subtitle"></span>
     </div>
 
-    <div class="segmented" role="group" aria-label="Vista">
-      <button id="view-live" type="button" class="active">Cómo funciona (en vivo)</button>
-      <button id="view-docker" type="button">Cómo lo arma Docker</button>
+    <div id="view-switch" class="segmented" role="group" aria-label="Vista">
+      <button id="view-live" type="button" class="active">Cómo funciona</button>
+      <button id="view-infra" type="button">Infraestructura</button>
     </div>
 
     <div class="actions">
-      <button id="toggle-tour" type="button" class="action-btn">▶ Recorrer una compra</button>
-      <button id="toggle-history" type="button" class="action-btn">Historial (15 pasos)</button>
+      <button id="toggle-tour" type="button" class="action-btn">▶ Recorrido</button>
+      <button id="toggle-history" type="button" class="action-btn">Historial</button>
     </div>
   </header>
 
   <main class="workspace">
     <div class="stage-pane">
-      <!-- Vista 1: Todo el sistema en vivo en 1 sola pantalla (0 scroll) -->
       <div id="live-stage" class="live-stage">
         <div id="diagram-canvas" class="diagram-canvas">
           <div id="diagram-grid" class="diagram-grid"></div>
@@ -51,21 +53,18 @@
         <div id="tour-bar" class="tour-bar hidden"></div>
       </div>
 
-      <!-- Vista 2: Cómo lo arma Docker en 1 sola pantalla (0 scroll) -->
-      <div id="docker-stage" class="docker-stage hidden"></div>
+      <div id="infra-stage" class="infra-stage hidden"></div>
     </div>
 
-    <!-- Nivel 2: Panel lateral a demanda con los archivos del bloque seleccionado -->
     <aside id="detail-drawer" class="detail-drawer hidden" aria-live="polite"></aside>
   </main>
 
-  <!-- Modal opcional: Historial paso a paso -->
-  <div id="history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Historial de construcción">
+  <div id="history-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Historial">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <h2>Cómo se construyó paso a paso</h2>
-          <p><span class="hist-pill created">+ Nuevo</span> <span class="hist-pill edited">~ Editado</span> a lo largo de las 5 etapas.</p>
+          <h2 id="history-title">Historial</h2>
+          <p><span id="history-subtitle"></span> <span class="hist-pill created">+ Nuevo</span> <span class="hist-pill edited">~ Editado</span></p>
         </div>
         <button id="history-close" type="button" class="drawer-close" title="Cerrar (Esc)">✕</button>
       </div>
@@ -73,14 +72,20 @@
     </div>
   </div>
 
-  <!-- Módulos separados por responsabilidad (compatible con file:// sin servidor) -->
-  <script src="data/services.js"></script>
+  <!-- 1. Datos del proyecto (lo único que cambia al portar a otro repo) -->
+  <script src="data/meta.js"></script>
+  <script src="data/blocks.js"></script>
+  <script src="data/block-files.js"></script>
+  <script src="data/connections.js"></script>
   <script src="data/tour.js"></script>
-  <script src="data/docker-view.js"></script>
+  <script src="data/infra.js"></script>
   <script src="data/history.js"></script>
+
+  <!-- 2. Motor genérico (reutilizable sin cambios en cualquier repositorio) -->
   <script src="js/state.js"></script>
+  <script src="js/arrows.js"></script>
   <script src="js/diagram.js"></script>
-  <script src="js/docker-view.js"></script>
+  <script src="js/infra-view.js"></script>
   <script src="js/drawer.js"></script>
   <script src="js/tour.js"></script>
   <script src="js/history.js"></script>

@@ -1,0 +1,192 @@
+.live-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diagram-canvas {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.diagram-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows, 3), minmax(0, 1fr));
+  column-gap: clamp(36px, 4.4vw, 84px);
+  row-gap: clamp(28px, 4.2vh, 56px);
+  align-items: stretch;
+}
+
+.diagram-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.svc-card {
+  text-align: left;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-top: 4px solid var(--svc-color, #475569);
+  border-radius: 13px;
+  padding: clamp(10px, 1.3vh, 15px) clamp(12px, 1.2vw, 16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+  transition: transform 0.14s, box-shadow 0.14s, opacity 0.16s, border-color 0.14s;
+  overflow: hidden;
+}
+
+.svc-card.kind-db,
+.svc-card.kind-infra {
+  background: #fbfcfe;
+  border-style: dashed;
+  border-top-style: solid;
+}
+
+.svc-card:hover {
+  background: var(--surface);
+  border-color: var(--svc-color, #64748b);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.11);
+  transform: translateY(-2px);
+}
+
+.svc-card.selected {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22), 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.svc-card.tour-active {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.24), 0 10px 24px rgba(124, 58, 237, 0.14);
+}
+
+.svc-card.dimmed { opacity: 0.24; }
+
+.svc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.svc-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--svc-color, #334155);
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.svc-files {
+  font-size: 0.68rem;
+  color: #64748b;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.svc-title {
+  font-size: clamp(0.95rem, 1.2vw, 1.12rem);
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.svc-summary {
+  font-size: clamp(0.75rem, 0.9vw, 0.84rem);
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.svc-foot {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  padding-top: 4px;
+  border-top: 1px solid #eef2f7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arrow-path {
+  fill: none;
+  stroke: #7b8ba3;
+  stroke-width: 2;
+  transition: opacity 0.16s, stroke 0.16s, stroke-width 0.16s;
+}
+
+.arrow-group.dimmed { opacity: 0.12; }
+.arrow-group.active-out .arrow-path { stroke: var(--blue); stroke-width: 3; }
+.arrow-group.active-in .arrow-path { stroke: var(--green); stroke-width: 3; }
+.arrow-group.active-tour .arrow-path { stroke: var(--violet); stroke-width: 3.4; }
+
+.arrow-label-bg {
+  fill: rgba(255, 255, 255, 0.96);
+  stroke: #d7e0ec;
+  stroke-width: 1;
+  rx: 7;
+  ry: 7;
+}
+
+.arrow-group.active-out .arrow-label-bg { stroke: var(--blue); fill: #eff6ff; }
+.arrow-group.active-in .arrow-label-bg { stroke: var(--green); fill: #f0fdf4; }
+.arrow-group.active-tour .arrow-label-bg { stroke: var(--violet); fill: #f5f3ff; }
+
+.arrow-label-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #1e293b;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.tour-bar {
+  flex-shrink: 0;
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tour-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tour-info strong { font-size: 0.88rem; color: #c4b5fd; }
+.tour-info span { font-size: 0.8rem; color: #e2e8f0; }
+
+.tour-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.tour-controls button {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  padding: 5px 9px;
+}
+.tour-controls button:hover { background: rgba(255, 255, 255, 0.22); }
+
+.tour-dots { display: flex; gap: 5px; margin-right: 6px; }
+.tour-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  border: none;
+}
+.tour-dot.active { background: #a78bfa; transform: scale(1.2); }

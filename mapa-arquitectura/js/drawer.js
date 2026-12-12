@@ -1,24 +1,25 @@
 window.MapaArq = window.MapaArq || {};
 
 /**
- * Nivel 2: panel lateral a demanda al hacer clic en cualquier bloque.
- * Muestra los archivos internos en lenguaje natural y su conexión con vecinos.
+ * Nivel 2: panel lateral con los archivos internos del bloque seleccionado.
  */
 (function (ns) {
   const drawerEl = document.getElementById('detail-drawer');
 
   function renderDrawer() {
-    const svc = ns.getService(ns.state.selectedId);
-    if (!svc) {
+    const block = ns.getBlock(ns.state.selectedId);
+    if (!block) {
       drawerEl.classList.add('hidden');
       return;
     }
 
+    const meta = ns.META || {};
+    const allFiles = ns.getBlockFiles(block.id);
     const activeTab = ns.state.drawerTab;
-    const files = activeTab === 'docker' ? svc.dockerFiles : svc.appFiles;
+    const files = activeTab === 'infra' ? allFiles.infra : allFiles.app;
 
-    const incoming = ns.SERVICE_EDGES.filter((e) => e.to === svc.id);
-    const outgoing = ns.SERVICE_EDGES.filter((e) => e.from === svc.id);
+    const incoming = (ns.CONNECTIONS || []).filter((e) => e.to === block.id);
+    const outgoing = (ns.CONNECTIONS || []).filter((e) => e.from === block.id);
 
     const filesHtml = files
       .map(
@@ -37,7 +38,7 @@ window.MapaArq = window.MapaArq || {};
       if (edges.length === 0) return '<span class="conn-empty">Ninguno</span>';
       return edges
         .map((e) => {
-          const other = ns.getService(dir === 'in' ? e.from : e.to);
+          const other = ns.getBlock(dir === 'in' ? e.from : e.to);
           if (!other) return '';
           return `
             <button type="button" class="conn-btn ${dir}" data-jump="${ns.escapeHtml(other.id)}">
@@ -49,24 +50,27 @@ window.MapaArq = window.MapaArq || {};
         .join('');
     };
 
+    const appLabel = meta.drawerAppTabLabel || 'Cómo trabaja adentro';
+    const infraLabel = meta.drawerInfraTabLabel || 'Empaquetado / Infra';
+
     drawerEl.classList.remove('hidden');
-    drawerEl.style.setProperty('--svc-color', svc.color);
+    drawerEl.style.setProperty('--svc-color', block.color || '#475569');
     drawerEl.innerHTML = `
       <div class="drawer-head">
         <div>
-          <span class="drawer-badge">${ns.escapeHtml(svc.badge)}</span>
-          <h2 class="drawer-title">${ns.escapeHtml(svc.title)}</h2>
-          <p class="drawer-summary">${ns.escapeHtml(svc.summary)}</p>
+          <span class="drawer-badge">${ns.escapeHtml(block.badge)}</span>
+          <h2 class="drawer-title">${ns.escapeHtml(block.title)}</h2>
+          <p class="drawer-summary">${ns.escapeHtml(block.summary)}</p>
         </div>
         <button type="button" class="drawer-close" id="drawer-close" title="Cerrar (Esc)">✕</button>
       </div>
 
       <div class="drawer-tabs">
         <button type="button" class="${activeTab === 'app' ? 'active' : ''}" data-tab="app">
-          Cómo trabaja adentro (${svc.appFiles.length})
+          ${ns.escapeHtml(appLabel)} (${allFiles.app.length})
         </button>
-        <button type="button" class="${activeTab === 'docker' ? 'active' : ''}" data-tab="docker">
-          Receta Docker (${svc.dockerFiles.length})
+        <button type="button" class="${activeTab === 'infra' ? 'active' : ''}" data-tab="infra">
+          ${ns.escapeHtml(infraLabel)} (${allFiles.infra.length})
         </button>
       </div>
 
